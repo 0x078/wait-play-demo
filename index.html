@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#FAF4EA" />
+<title>等位一刻 · 体感交互 Demo</title>
+<style>
+  :root {
+    --bg: #FAF4EA;
+    --bg-warm: #F3E8D8;
+    --card: #FFFDF9;
+    --ink: #2B1F17;
+    --ink-soft: #756051;
+    --ink-faint: #A89484;
+    --line: rgba(43, 31, 23, 0.09);
+    --amber: #D9772B;
+    --amber-soft: #FDEBD7;
+    --matcha: #4E8A6A;
+    --matcha-soft: #E3F2E9;
+    --crimson: #D1493B;
+    --crimson-soft: #FBE4E0;
+    --coffee: #6B442A;
+    --coffee-soft: #EFE3D8;
+    --gold: #C98A18;
+    --shadow: 0 10px 30px rgba(61, 37, 18, 0.09);
+    --shadow-sm: 0 4px 14px rgba(61, 37, 18, 0.07);
+    --radius: 22px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #ECE2D4;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 18% 15%, rgba(255, 224, 178, 0.55), transparent 40%),
+      radial-gradient(circle at 82% 85%, rgba(217, 119, 43, 0.16), transparent 42%),
+      #ECE2D4;
+  }
+
+  .app-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 440px;
+    max-height: 920px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 70px rgba(43, 31, 23, 0.22);
+  }
+
+  @media (min-width: 500px) and (min-height: 700px) {
+    .app-shell {
+      height: calc(100% - 28px);
+      border-radius: 36px;
+      border: 6px solid #2B1F17;
+    }
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--bg);
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .screen.active { display: flex; }
+
+  /* HOME */
+  .home-header {
+    padding: 14px 18px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 14px;
+    background: linear-gradient(135deg, #F4B350, #D9772B);
+    display: grid; place-items: center; font-size: 20px;
+    box-shadow: 0 6px 14px rgba(217, 119, 43, 0.3);
+  }
+  .brand-title { font-size: 18px; font-weight: 800; line-height: 1.1; }
+  .brand-sub { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 16px; cursor: pointer; box-shadow: var(--shadow-sm);
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.active { background: var(--amber-soft); border-color: rgba(217,119,43,0.45); }
+
+  .home-scroll {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 4px 16px 24px;
+  }
+
+  .store-switcher {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr;
+    background: #EDE1CF; border-radius: 18px; padding: 4px; margin: 4px 0 12px;
+    box-shadow: inset 0 2px 6px rgba(43, 31, 23, 0.08);
+  }
+  .store-switcher .slider {
+    position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: calc(100% - 8px);
+    background: var(--card); border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(43, 31, 23, 0.12);
+    transition: transform 0.28s cubic-bezier(.22, .9, .3, 1);
+  }
+  .store-switcher[data-store="restaurant"] .slider { transform: translateX(100%); }
+  .store-tab {
+    position: relative; z-index: 1; border: none; background: transparent;
+    padding: 11px 8px; font-size: 15px; font-weight: 800; color: var(--ink-soft);
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  }
+  .store-tab.active { color: var(--ink); }
+
+  .status-banner {
+    background: linear-gradient(135deg, #FFFDF9 0%, #FBF0DF 100%);
+    border: 1px solid rgba(217, 119, 43, 0.18);
+    border-radius: 18px; padding: 11px 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px; box-shadow: var(--shadow-sm);
+  }
+  .status-banner.restaurant {
+    background: linear-gradient(135deg, #FFFDF9 0%, #FCE7E1 100%);
+    border-color: rgba(209, 73, 59, 0.2);
+  }
+  .status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--amber); }
+  .status-banner.restaurant .status-pill { color: var(--crimson); }
+  .dot-live { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.45);opacity:.4} }
+  .status-desc { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.35; }
+  .order-toggle {
+    flex-shrink: 0; border: 1px solid rgba(43,31,23,0.12); background: #fff;
+    color: var(--ink); border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .order-toggle.on { background: var(--matcha-soft); color: #2B6244; border-color: rgba(78,138,106,0.35); }
+
+  .sensor-card {
+    background: #FFF9EE; border: 1px solid rgba(217,119,43,0.24);
+    border-radius: 16px; padding: 10px 12px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .sensor-card.on { background: var(--matcha-soft); border-color: rgba(78,138,106,0.35); }
+  .sensor-card-text { font-size: 11.5px; color: var(--ink-soft); line-height: 1.35; }
+  .sensor-card-text b { color: var(--ink); }
+  .sensor-enable-btn {
+    flex-shrink: 0; border: none; border-radius: 999px; padding: 7px 12px;
+    background: var(--amber); color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .sensor-card.on .sensor-enable-btn { background: var(--matcha); }
+
+  .section-row { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 10px; }
+  .section-title { font-size: 14px; font-weight: 800; }
+  .section-note { font-size: 11px; color: var(--ink-faint); }
+
+  .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
+  .cards-grid.cafe { grid-template-columns: 1fr; }
+  .game-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; cursor: pointer; box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 8px; text-align: left;
+    transition: transform 0.14s ease;
+  }
+  .game-card:active { transform: scale(0.97); }
+  .cards-grid.cafe .game-card { flex-direction: row; align-items: center; padding: 16px; }
+  .art-badge {
+    width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 30px; flex-shrink: 0;
+  }
+  .cards-grid.cafe .art-badge { width: 70px; height: 70px; font-size: 36px; }
+  .card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .card-top-tag {
+    display: inline-flex; width: fit-content; font-size: 10px; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .card-name { font-size: 17px; font-weight: 800; }
+  .card-desc { font-size: 11.5px; color: var(--ink-soft); line-height: 1.35; }
+  .frag-mini { margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+  .frag-track { flex: 1; height: 6px; border-radius: 999px; background: #EFE4D6; overflow: hidden; }
+  .frag-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F2B54C, #D9772B); transition: width 0.35s ease; }
+  .frag-text { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+
+  .quick-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  .quick-strip::-webkit-scrollbar { display: none; }
+  .quick-chip {
+    flex-shrink: 0; border: 1px solid var(--line); background: rgba(255,255,255,0.8);
+    color: var(--ink-soft); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .quick-chip.current { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .privacy-pill-bar {
+    background: rgba(78,138,106,0.09); border: 1px solid rgba(78,138,106,0.2);
+    border-radius: 14px; padding: 10px 12px; font-size: 11.5px; color: #355F48;
+    line-height: 1.45; display: flex; gap: 8px;
+  }
+
+  .home-dock {
+    border-top: 1px solid var(--line); background: rgba(255,253,249,0.92);
+    backdrop-filter: blur(12px); padding: 8px 14px calc(10px + var(--safe-bottom));
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  }
+  .dock-btn {
+    border: none; background: transparent; border-radius: 14px; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; font-weight: 700; color: var(--ink-soft); cursor: pointer;
+  }
+  .dock-btn .ico { font-size: 18px; }
+  .dock-btn.primary { color: var(--amber); background: var(--amber-soft); }
+
+  /* GAME SCREEN */
+  .game-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px 7px; gap: 8px; border-bottom: 1px solid var(--line);
+    background: rgba(255,253,249,0.92); flex-shrink: 0;
+  }
+  .back-btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .game-title-box { flex: 1; min-width: 0; text-align: center; }
+  .game-title-main { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step-dots { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
+  .step-dot { width: 12px; height: 4px; border-radius: 999px; background: #E2D5C4; transition: all 0.25s ease; }
+  .step-dot.done { background: var(--matcha); }
+  .step-dot.active { width: 22px; background: var(--amber); }
+  .hurry-btn {
+    border: none; background: linear-gradient(135deg, #FFECD2, #F9CFA1); color: #7D3B09;
+    border-radius: 12px; padding: 6px 9px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+
+  .ticket-rail {
+    display: flex; gap: 7px; overflow-x: auto; padding: 7px 12px 6px;
+    scrollbar-width: none; flex-shrink: 0; background: #F4EAD9;
+    border-bottom: 1px solid rgba(43,31,23,0.06);
+  }
+  .ticket-rail::-webkit-scrollbar { display: none; }
+  .ticket-card {
+    flex-shrink: 0; border: 1.5px dashed #CBB59B; background: #FFFBF4;
+    border-radius: 12px; padding: 5px 10px; min-width: 110px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .ticket-card.mine { border-style: solid; border-color: #DDA027; background: linear-gradient(135deg, #FFFDF4, #FFF1C9); }
+  .ticket-card.selected { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(107,68,42,0.16); border-color: var(--amber); }
+  .ticket-badge { font-size: 9.5px; font-weight: 800; color: var(--ink-soft); }
+  .ticket-card.mine .ticket-badge { color: #9C6100; }
+  .ticket-label { font-size: 12px; font-weight: 800; }
+  .ticket-clue { font-size: 10px; color: var(--ink-faint); }
+
+  .game-stage {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none;
+  }
+  .game-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .game-stage.kick { animation: stageKick 0.14s ease; }
+  .game-stage.kick-big { animation: stageKickBig 0.28s ease; }
+  @keyframes stageKick { 0%,100%{transform:translate(0,0)} 40%{transform:translate(0,3px) scale(0.996)} }
+  @keyframes stageKickBig { 0%,100%{transform:scale(1)} 35%{transform:scale(1.015)} 70%{transform:scale(0.992)} }
+
+  .stage-hud {
+    position: absolute; top: 8px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    pointer-events: none; z-index: 4;
+  }
+  .hud-pill {
+    background: rgba(255,253,249,0.9); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800;
+    box-shadow: var(--shadow-sm); backdrop-filter: blur(8px);
+    display: inline-flex; align-items: center; gap: 4px; pointer-events: auto;
+  }
+  .hud-pill.score { color: var(--amber); pointer-events: none; }
+  .hud-pill.sensor { color: #356B4D; cursor: pointer; }
+  .hud-pill.sensor.off { color: #9C5314; background: #FFF2DC; border-color: rgba(217,119,43,0.4); }
+
+  .stage-toast {
+    position: absolute; top: 44px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: rgba(43,31,23,0.9); color: #fff; padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: all 0.22s ease; z-index: 10; white-space: nowrap; max-width: 92%;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .stage-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Slim Direct-Interaction Guide Bar (replaces detached big buttons) */
+  .control-deck {
+    flex-shrink: 0; background: var(--card); border-top: 1px solid var(--line);
+    border-radius: 22px 22px 0 0; padding: 10px 15px calc(12px + var(--safe-bottom));
+    box-shadow: 0 -8px 24px rgba(43,31,23,0.08);
+    display: flex; flex-direction: column; gap: 7px; z-index: 5;
+  }
+  .guide-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .guide-title { font-size: 15px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .guide-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: var(--amber-soft); color: #A6520B;
+  }
+  .guide-badge.gyro { background: #E3F2E9; color: #26603F; }
+  .guide-badge.wipe { background: #EFE3D8; color: #5D391F; }
+  .guide-pct {
+    font-size: 12px; font-weight: 900; color: var(--amber);
+    background: var(--amber-soft); border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+  }
+  .guide-hint { font-size: 12px; color: var(--ink-soft); line-height: 1.3; }
+  .mini-progress-bar { width: 100%; height: 7px; background: #EDE1D2; border-radius: 999px; overflow: hidden; }
+  .mini-progress-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F3BA4E, #D9772B); transition: width 0.08s linear; }
+  .guide-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .gesture-tag { font-size: 10.5px; font-weight: 700; color: var(--ink-faint); }
+  .fallback-chip {
+    border: 1px solid var(--line); background: #F5ECE0; color: var(--ink-soft);
+    border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .fallback-chip:active { transform: scale(0.94); }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(34,23,16,0.52); backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center; z-index: 50; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; animation: fadeIn 0.18s ease; }
+  .modal-backdrop.center { align-items: center; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .modal-card {
+    width: 100%; max-height: 86%; overflow-y: auto; background: #FFFDF8;
+    border-radius: 26px; padding: 20px 18px calc(18px + var(--safe-bottom));
+    box-shadow: 0 20px 50px rgba(25,15,8,0.35);
+    animation: slideUp 0.24s cubic-bezier(.2,.9,.3,1);
+  }
+  @keyframes slideUp { from{transform:translateY(28px);opacity:.4} to{transform:translateY(0);opacity:1} }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .modal-title { font-size: 18px; font-weight: 800; }
+
+  .receipt-paper {
+    background: #FAF5EB; border: 1px dashed #CDB99E; border-radius: 18px;
+    padding: 16px 14px; text-align: center; margin-bottom: 14px;
+  }
+  .grade-stamp {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 68px; height: 68px; border-radius: 50%; font-size: 34px; font-weight: 900;
+    border: 4px solid var(--amber); color: var(--amber); background: #FFF8EB;
+    transform: rotate(-8deg); margin: 4px auto 8px;
+  }
+  .grade-stamp.S { border-color: #D9482B; color: #D9482B; background: #FFF0EC; }
+  .grade-stamp.A { border-color: #D9772B; color: #D9772B; background: #FFF6E6; }
+  .grade-stamp.B { border-color: #4E8A6A; color: #4E8A6A; background: #ECF7F0; }
+  .receipt-title { font-size: 17px; font-weight: 800; margin-bottom: 2px; }
+  .receipt-sub { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
+  .score-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .metric-pill { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; }
+  .frag-box { background: #fff; border: 1px solid rgba(217,119,43,0.22); border-radius: 14px; padding: 10px 12px; text-align: left; }
+  .reward-tag {
+    display: inline-flex; align-items: center; gap: 5px; background: #FFF3D4; color: #8E5600;
+    font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 4px 10px; margin-top: 8px;
+  }
+  .privacy-stamp { margin-top: 10px; font-size: 10.5px; color: #427256; }
+
+  .modal-btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .action-btn {
+    flex: 1; min-height: 48px; border: none; border-radius: 15px;
+    font-size: 15px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(135deg, #F09A43, #D9772B); color: #fff;
+    box-shadow: 0 6px 16px rgba(217,119,43,0.28);
+  }
+  .action-btn.secondary { background: #F4EAE0; color: var(--ink); box-shadow: none; border: 1px solid var(--line); }
+
+  .list-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 15px; background: #FAF4EB; border: 1px solid var(--line); margin-bottom: 8px;
+  }
+  .list-row.me { background: #FFF2CF; border-color: rgba(201,138,24,0.45); }
+  .list-avatar { width: 36px; height: 36px; border-radius: 12px; background: #fff; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; }
+  .list-main { flex: 1; min-width: 0; }
+  .list-name { font-size: 13.5px; font-weight: 800; }
+  .list-meta { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .list-right { font-size: 13px; font-weight: 900; color: var(--amber); white-space: nowrap; }
+  .coupon-card {
+    background: linear-gradient(135deg, #FFF5DF, #FFE4B8); border: 1.5px dashed #D9772B;
+    border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  }
+  .helper-tip { font-size: 11px; color: var(--ink-faint); text-align: center; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- HOME -->
+  <section id="homeScreen" class="screen active">
+    <header class="home-header">
+      <div class="brand">
+        <div class="brand-mark">⏳</div>
+        <div>
+          <div class="brand-title">等位一刻</div>
+          <div class="brand-sub">直接碰物体 · 体感倾倒 · 分级振动</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnMotion" title="陀螺仪/摇晃体感开关">📱</button>
+        <button class="icon-btn active" id="btnSound" title="音效开关">🔊</button>
+      </div>
+    </header>
+
+    <div class="home-scroll">
+      <div class="store-switcher" id="storeSwitcher" data-store="cafe">
+        <div class="slider"></div>
+        <button class="store-tab active" data-store="cafe">🧋 奶茶店</button>
+        <button class="store-tab" data-store="restaurant">🍲 餐馆店</button>
+      </div>
+
+      <div class="sensor-card" id="homeSensorCard">
+        <div class="sensor-card-text">
+          <b id="sensorTitle">推荐开启陀螺仪体感</b><br>
+          <span id="sensorDesc">倾倒手机倒水/拉花，快摇手机涮毛肚/摇奶茶/撒孜然</span>
+        </div>
+        <button class="sensor-enable-btn" id="btnEnableSensorHome">开启体感</button>
+      </div>
+
+      <div class="status-banner" id="statusBanner">
+        <div style="min-width:0;">
+          <div class="status-pill"><span class="dot-live"></span><span id="statusTitle">模拟排队中 · 前面还剩几杯</span></div>
+          <div class="status-desc" id="statusDesc">已绑定本单，凑满 20 份同口味碎片领 8 折券</div>
+        </div>
+        <button class="order-toggle on" id="btnOrderToggle">已下单</button>
+      </div>
+
+      <div class="section-row">
+        <div class="section-title" id="sectionTitle">奶茶店 · 选一款亲手做</div>
+        <div class="section-note" id="sectionNote">共 2 个 Demo</div>
+      </div>
+      <div class="cards-grid cafe" id="gameCards"></div>
+
+      <div class="section-row" style="margin-top:6px;">
+        <div class="section-title">快速直达全部 6 款</div>
+        <div class="section-note">一键试玩</div>
+      </div>
+      <div class="quick-strip" id="quickStrip"></div>
+
+      <div class="privacy-pill-bar" style="margin-top:6px;">
+        <span>🛡️</span>
+        <div><b>操作全绑物体上：</b>冰块、咖啡粉、杯壁、水壶、毛肚、烤串、餐盘都可以<b>直接按/拖/抹/摇</b>。切走回微信原地冻结零惩罚，每步完成长振反馈。</div>
+      </div>
+    </div>
+
+    <nav class="home-dock">
+      <button class="dock-btn primary" id="btnQuickPlay"><span class="ico">🎮</span><span>马上开玩</span></button>
+      <button class="dock-btn" id="btnWallet"><span class="ico">🎟️</span><span id="walletDockLabel">碎片与券</span></button>
+      <button class="dock-btn" id="btnRank"><span class="ico">🏆</span><span>手艺榜</span></button>
+    </nav>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="screen">
+    <header class="game-header">
+      <button class="back-btn" id="btnBackHome">‹ 返回</button>
+      <div class="game-title-box">
+        <div class="game-title-main" id="gameTitle">手打柠檬茶</div>
+        <div class="step-dots" id="stepDots"></div>
+      </div>
+      <button class="hurry-btn" id="btnHurry">⚡ 快叫到我</button>
+    </header>
+
+    <div class="ticket-rail" id="ticketRail" style="display:none;"></div>
+
+    <div class="game-stage" id="gameStage">
+      <div class="stage-hud">
+        <div class="hud-pill score" id="hudLeft">✨ 手艺分 0</div>
+        <button class="hud-pill sensor off" id="hudSensor">📱 点此启体感</button>
+      </div>
+      <div class="stage-toast" id="stageToast"></div>
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="control-deck" id="controlDeck"></div>
+  </section>
+
+  <!-- RESULT MODAL -->
+  <div class="modal-backdrop center" id="resultModal">
+    <div class="modal-card">
+      <div class="receipt-paper" id="receiptContent"></div>
+      <div class="modal-btn-row">
+        <button class="action-btn secondary" id="btnResultHome">回大厅</button>
+        <button class="action-btn" id="btnResultAgain">再来一把</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WALLET MODAL -->
+  <div class="modal-backdrop" id="walletModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">🎟️ 碎片收集与优惠券</div>
+        <button class="icon-btn" data-close="walletModal">✕</button>
+      </div>
+      <div id="walletContent"></div>
+    </div>
+  </div>
+
+  <!-- RANK MODAL -->
+  <div class="modal-backdrop" id="rankModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">🏆 今日匿名手艺榜</div>
+        <button class="icon-btn" data-close="rankModal">✕</button>
+      </div>
+      <div id="rankContent"></div>
+      <div class="helper-tip" style="margin-top:8px;">仅展示随机小动物头像与匿名昵称，不暴露真名、手机号与订单</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== CONFIG ==================== */
+  const GAMES = {
+    milktea: {
+      id: 'milktea', store: 'cafe', name: '奶茶', emoji: '🧋',
+      tag: '涂抹 · 倾倒 · 快摇', tagBg: '#FDEBD7', tagColor: '#B35912',
+      bg: '#FFF4E3', desc: '点冰块、涂抹杯壁虎纹/锤柠檬、歪手机倒茶、快摇融合、长按吸管',
+      rewardName: '该款奶茶 8 折券', miniReward: '免费小料券'
+    },
+    coffee: {
+      id: 'coffee', store: 'cafe', name: '咖啡', emoji: '☕',
+      tag: '擦粉 · 压实 · 拉花', tagBg: '#EFE3D8', tagColor: '#5D391F',
+      bg: '#F4EAE0', desc: '长按出粉口、手指擦平粉堆、直接长按咖啡粉压实、歪手机倒奶拉花',
+      rewardName: '精品咖啡 8 折券', miniReward: '免费升杯券'
+    },
+    hotpot: {
+      id: 'hotpot', store: 'restaurant', name: '火锅', emoji: '🍲',
+      tag: '快摇涮肚 · 拌碟', tagBg: '#FBE4E0', tagColor: '#A93226',
+      bg: '#FCECE8', desc: '拖底料入锅、快速摇晃手机涮毛肚七上八下、涂抹蘸碟、拖毛肚进碗',
+      rewardName: '招牌毛肚 8 折券', miniReward: '免费酸梅汤券'
+    },
+    stirfry: {
+      id: 'stirfry', store: 'restaurant', name: '炒菜', emoji: '🍳',
+      tag: '旋火 · 甩锅 · 倾盘', tagBg: '#FFF3D4', tagColor: '#9C6100',
+      bg: '#FFF6E2', desc: '直接拉灶火旋钮、丢料爆香、快抖/上甩铁锅抛炒、倾斜锅身出盘',
+      rewardName: '招牌小炒 8 折券', miniReward: '免费冰粉券'
+    },
+    bbq: {
+      id: 'bbq', store: 'restaurant', name: '烧烤', emoji: '🍢',
+      tag: '扇炭 · 翻转 · 刷酱', tagBg: '#FCE6DB', tagColor: '#9E4016',
+      bg: '#FCEEE6', desc: '划动扇炭、翻转手机或划串翻面、拿刷子涂抹烤串、快摇手机撒孜然',
+      rewardName: '人气烤串 8 折券', miniReward: '免费拍黄瓜券'
+    },
+    serve: {
+      id: 'serve', store: 'restaurant', name: '上菜', emoji: '🍽️',
+      tag: '拖盘 · 倾倒平衡', tagBg: '#E3F2E9', tagColor: '#2E6A49',
+      bg: '#ECF6F0', desc: '直接拖菜上托盘送去对应卡通桌，端菜时配合陀螺仪平衡不洒汤',
+      rewardName: '单品菜肴 8 折券', miniReward: '免费餐前小吃'
+    }
+  };
+
+  const MILKTEA_RECIPES = [
+    { id: 'boba', label: '黑糖波霸鲜奶', clue: '涂抹虎纹 · 倾倒鲜奶', color: '#4B2A18', liquid: '#F2E3CB', mine: true, mode: 'boba', secretNote: '亲手涂满杯壁的虎纹最出片！' },
+    { id: 'lemon', label: '手打柠檬茶', clue: '暴打柠檬 · 快摇挂霜', color: '#E9C440', liquid: '#B57D2A', mine: false, mode: 'lemon', secretNote: '盲单揭晓：香水柠檬锤 6 下最出香！' },
+    { id: 'cheese', label: '芝士葡萄奶盖', clue: '压碎鲜果 · 画圈打奶盖', color: '#7D3C7C', liquid: '#8E4984', mine: false, mode: 'cheese', secretNote: '盲单揭晓：多肉葡萄配海盐厚奶盖！' }
+  ];
+
+  const COFFEE_RECIPES = [
+    { id: 'latte', label: '丝绒拿铁拉花', clue: '擦平 · 长按压实 · 拉花', color: '#7B4B2A', liquid: '#C69C72', mine: true, mode: 'latte', secretNote: '擦平粉面再压实，油脂才会绵密！' },
+    { id: 'flatwhite', label: '澳白 Flat White', clue: '盲单 · 浓缩撞丝绒奶', color: '#63391E', liquid: '#D7B690', mine: false, mode: 'latte', secretNote: '盲单揭晓：微奶泡更突显咖啡焦糖香！' },
+    { id: 'dirty', label: '瀑布冰 Dirty', clue: '盲单 · 冰火分层注入', color: '#4A2812', liquid: '#EFE2CE', mine: false, mode: 'iced', secretNote: '盲单揭晓：倾倒冰奶不要搅，大口喝分层！' }
+  ];
+
+  const NPC_BOARD = [
+    { av: '🦊', name: '橘猫打工人', score: 98, note: '倾倒拉花大神' },
+    { av: '🐻', name: '等饭圆滚滚', score: 95, note: '狂摇涮毛肚' },
+    { av: '🐰', name: '少糖加波霸', score: 92, note: '虎纹涂抹王' },
+    { av: '🐸', name: '窗边发呆王', score: 88, note: '稳托盘传菜' },
+    { av: '🐶', name: '孜然重度党', score: 84, note: '翻串一绝' }
+  ];
+
+  const DEFAULT_SAVE = {
+    store: 'cafe',
+    ordered: true,
+    soundOn: true,
+    motionOn: false,
+    fragments: { milktea: 6, coffee: 2, hotpot: 4, stirfry: 0, bbq: 0, serve: 2 },
+    coupons: [],
+    best: { milktea: 0, coffee: 0, hotpot: 0, stirfry: 0, bbq: 0, serve: 0 },
+    plays: { milktea: 0, coffee: 0, hotpot: 0, stirfry: 0, bbq: 0, serve: 0 },
+    streak: 0
+  };
+
+  function cloneDefault() { return JSON.parse(JSON.stringify(DEFAULT_SAVE)); }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem('waitplay_demo_v2');
+      if (!raw) return cloneDefault();
+      const parsed = JSON.parse(raw);
+      return {
+        ...cloneDefault(),
+        ...parsed,
+        fragments: { ...DEFAULT_SAVE.fragments, ...(parsed.fragments || {}) },
+        best: { ...DEFAULT_SAVE.best, ...(parsed.best || {}) },
+        plays: { ...DEFAULT_SAVE.plays, ...(parsed.plays || {}) },
+        coupons: Array.isArray(parsed.coupons) ? parsed.coupons : []
+      };
+    } catch { return cloneDefault(); }
+  }
+  let save = loadSave();
+  function persist() { try { localStorage.setItem('waitplay_demo_v2', JSON.stringify(save)); } catch {} }
+
+  /* ==================== AUDIO & HAPTICS ==================== */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!save.soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function beep(freq = 520, dur = 0.06, type = 'sine', gainVal = 0.12, endFreq = null) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gainVal, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  }
+  function noiseBurst(dur = 0.08, freq = 1400, q = 1.5, gainVal = 0.08) {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const filt = ctx.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = freq; filt.Q.value = q;
+    const g = ctx.createGain(); const now = ctx.currentTime;
+    g.gain.setValueAtTime(gainVal, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(filt); filt.connect(g); g.connect(ctx.destination);
+    src.start(now); src.stop(now + dur + 0.02);
+  }
+  function sfx(kind) {
+    switch (kind) {
+      case 'ice': beep(980 + Math.random()*280, 0.055, 'triangle', 0.14, 1520); break;
+      case 'smash': noiseBurst(0.09, 620, 1.2, 0.15); beep(195, 0.08, 'sine', 0.14, 88); break;
+      case 'wipe': noiseBurst(0.06, 2400, 1.1, 0.07); break;
+      case 'pour': beep(330 + Math.random()*95, 0.045, 'sine', 0.05, 430); break;
+      case 'shake': noiseBurst(0.11, 2100, 1.8, 0.12); beep(600, 0.04, 'triangle', 0.08, 390); break;
+      case 'seal': beep(220, 0.12, 'square', 0.07, 110); setTimeout(() => beep(720, 0.09, 'triangle', 0.12, 980), 80); break;
+      case 'sizzle': noiseBurst(0.14, 3400, 0.8, 0.08); break;
+      case 'toss': noiseBurst(0.12, 900, 1.0, 0.13); beep(280, 0.09, 'triangle', 0.1, 520); break;
+      case 'ding': beep(880, 0.15, 'sine', 0.12, 1175); setTimeout(() => beep(1175, 0.22, 'sine', 0.09, 1320), 90); break;
+      case 'step': beep(587, 0.11, 'triangle', 0.11); setTimeout(() => beep(880, 0.22, 'triangle', 0.12), 95); break;
+      case 'pop': beep(420, 0.07, 'sine', 0.12, 780); break;
+      case 'fan': noiseBurst(0.15, 460, 0.9, 0.12); break;
+      case 'brush': noiseBurst(0.07, 1850, 2.2, 0.07); break;
+      case 'win': [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.2,'triangle',0.12),i*85)); break;
+    }
+  }
+
+  let lastPourVibe = 0;
+  function rawVibe(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {}
+  }
+  function kickStage(big = false) {
+    const el = $('gameStage');
+    el.classList.remove('kick', 'kick-big');
+    void el.offsetWidth;
+    el.classList.add(big ? 'kick-big' : 'kick');
+  }
+  const haptic = {
+    // 每一块冰、每一小下擦拭/撒料 -> 清脆短振
+    tick() { rawVibe(14); },
+    // 每一口水/奶倾倒 -> 细腻节流短振
+    pour() {
+      const now = performance.now();
+      if (now - lastPourVibe > 95) { lastPourVibe = now; rawVibe(10); }
+    },
+    // 锤柠檬、压咖啡粉、翻烤串、涮毛肚、掂锅 -> 扎实中短振
+    impact() { rawVibe(30); kickStage(false); },
+    // 当前步骤完成 -> 明显长振庆祝！
+    stepDone() { rawVibe([140, 45, 80]); kickStage(true); sfx('step'); },
+    // 整杯/整道菜完成 -> 长振礼炮
+    win() { rawVibe([100, 40, 100, 40, 220]); kickStage(true); }
+  };
+
+  /* ==================== GYROSCOPE + ACCELEROMETER ==================== */
+  const sensors = {
+    supported: typeof DeviceOrientationEvent !== 'undefined' || typeof DeviceMotionEvent !== 'undefined',
+    active: false,
+    tiltX: 0,       // -1 .. 1 (gamma left/right)
+    tiltY: 0,       // -1 .. 1 (beta forward/back relative)
+    rawGamma: 0,
+    rawBeta: 45,
+    baseGamma: 0,
+    baseBeta: 45,
+    lastAcc: 0,
+    lastShakeAt: 0,
+    lastFlipSign: 0,
+    lastFlipAt: 0,
+    shakeLevel: 0,
+    receivedData: false
+  };
+  let sensorListenersBound = false;
+
+  function calibrateTilt() {
+    sensors.baseGamma = sensors.rawGamma;
+    sensors.baseBeta = sensors.rawBeta;
+  }
+
+  function bindSensorListeners() {
+    if (sensorListenersBound) return;
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma == null && e.beta == null) return;
+      sensors.receivedData = true;
+      const g = e.gamma || 0;
+      const b = e.beta || 0;
+      sensors.rawGamma = g;
+      sensors.rawBeta = b;
+      if (!save.motionOn) return;
+      sensors.tiltX = Math.max(-1, Math.min(1, g / 28));
+      sensors.tiltY = Math.max(-1, Math.min(1, (b - 48) / 28));
+
+      // Detect rapid roll / flip (for BBQ skewer flip!)
+      const sign = g > 55 ? 1 : g < -55 ? -1 : 0;
+      const now = performance.now();
+      if (sign !== 0 && sign !== sensors.lastFlipSign && now - sensors.lastFlipAt > 450) {
+        sensors.lastFlipSign = sign;
+        sensors.lastFlipAt = now;
+        if (currentGame && currentGame.onFlip) currentGame.onFlip();
+      }
+    });
+    window.addEventListener('devicemotion', (e) => {
+      if (!save.motionOn) return;
+      const a = e.accelerationIncludingGravity;
+      if (!a) return;
+      sensors.receivedData = true;
+      const mag = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
+      const delta = Math.abs(mag - sensors.lastAcc);
+      sensors.lastAcc = mag;
+      sensors.shakeLevel = Math.max(sensors.shakeLevel * 0.88, Math.min(1, delta / 11));
+      const now = performance.now();
+      if (delta > 5.2 && now - sensors.lastShakeAt > 190) {
+        sensors.lastShakeAt = now;
+        if (currentGame && currentGame.onShake) currentGame.onShake(delta);
+      }
+      // Also detect sudden upward jerk for wok toss
+      const ag = e.acceleration;
+      if (ag && Math.abs(ag.y || 0) > 6.5 && now - sensors.lastShakeAt > 240) {
+        sensors.lastShakeAt = now;
+        if (currentGame && currentGame.onShake) currentGame.onShake(Math.abs(ag.y));
+      }
+    });
+    sensorListenersBound = true;
+  }
+
+  async function enableMotion(forceToggle = false) {
+    if (forceToggle && save.motionOn) {
+      save.motionOn = false;
+      sensors.active = false;
+      persist();
+      updateSensorUI();
+      showToast('已切回纯触控模式');
+      return;
+    }
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          showToast('未获陀螺仪权限，直接拖物体也能玩～');
+          return;
+        }
+      }
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try { await DeviceMotionEvent.requestPermission(); } catch {}
+      }
+      bindSensorListeners();
+      save.motionOn = true;
+      sensors.active = true;
+      persist();
+      calibrateTilt();
+      updateSensorUI();
+      haptic.tick();
+      showToast('陀螺仪已开启！倾斜倾倒、快摇涮/摇');
+      // Warn gently on plain file:// if no event arrives
+      setTimeout(() => {
+        if (save.motionOn && !sensors.receivedData && location.protocol === 'file:') {
+          showToast('提示：本地文件下部分安卓会禁用体感，上线HTTPS即可；现在可直接拖拽物体', 3200);
+        }
+      }, 1500);
+    } catch {
+      showToast('当前环境不支持体感，直接按/拖物体即可～');
+    }
+  }
+
+  /* ==================== DOM & UTILS ==================== */
+  const $ = (id) => document.getElementById(id);
+  const homeScreen = $('homeScreen');
+  const gameScreen = $('gameScreen');
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageEl = $('gameStage');
+  const deckEl = $('controlDeck');
+  const ticketRailEl = $('ticketRail');
+  const stepDotsEl = $('stepDots');
+  const toastEl = $('stageToast');
+
+  let canvasW = 360, canvasH = 440;
+  function resizeCanvas() {
+    const rect = stageEl.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasW = Math.max(260, rect.width);
+    canvasH = Math.max(260, rect.height);
+    canvas.width = Math.round(canvasW * dpr);
+    canvas.height = Math.round(canvasH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  let toastTimer = null;
+  function showToast(msg, dur = 1900) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), dur);
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawTargetRing(c, x, y, r, color = '#D9772B', label = '') {
+    const pulse = (Math.sin(performance.now() / 220) + 1) / 2;
+    c.save();
+    c.strokeStyle = color;
+    c.globalAlpha = 0.45 + pulse * 0.45;
+    c.lineWidth = 3;
+    c.setLineDash([7, 5]);
+    c.beginPath(); c.arc(x, y, r + pulse * 6, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    if (label) {
+      c.globalAlpha = 0.96;
+      c.font = '800 12px system-ui';
+      const tw = c.measureText(label).width + 16;
+      c.fillStyle = color;
+      roundRect(c, x - tw / 2, y - r - 30, tw, 22, 11); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'center';
+      c.fillText(label, x, y - r - 15);
+    }
+    c.restore();
+  }
+
+  function drawTiltGauge(c, w, h, val, targetLabel = '倾斜手机') {
+    const gx = w - 42, gy = 76;
+    c.save();
+    c.fillStyle = 'rgba(255,253,249,0.9)';
+    c.strokeStyle = 'rgba(43,31,23,0.12)';
+    c.lineWidth = 1.5;
+    roundRect(c, gx - 28, gy - 20, 56, 40, 12); c.fill(); c.stroke();
+    c.strokeStyle = '#DDD0BF'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(gx - 18, gy + 2); c.lineTo(gx + 18, gy + 2); c.stroke();
+    const bx = gx + Math.max(-1, Math.min(1, val)) * 16;
+    c.fillStyle = Math.abs(val) > 0.25 ? '#4E8A6A' : '#D9772B';
+    c.beginPath(); c.arc(bx, gy + 2, 5.5, 0, Math.PI * 2); c.fill();
+    c.font = '700 9px system-ui'; c.textAlign = 'center'; c.fillStyle = '#756051';
+    c.fillText(targetLabel, gx, gy + 16);
+    c.restore();
+  }
+
+  function drawShakeGauge(c, w, h, level, label = '快摇手机') {
+    const gx = w - 42, gy = 76;
+    c.save();
+    c.fillStyle = 'rgba(255,253,249,0.9)';
+    c.strokeStyle = 'rgba(43,31,23,0.12)';
+    c.lineWidth = 1.5;
+    roundRect(c, gx - 28, gy - 22, 56, 44, 12); c.fill(); c.stroke();
+    for (let i = 0; i < 4; i++) {
+      const bh = 6 + i * 4;
+      const on = level > i * 0.22;
+      c.fillStyle = on ? '#D1493B' : '#E6DACB';
+      roundRect(c, gx - 16 + i * 9, gy + 4 - bh, 6, bh, 3); c.fill();
+    }
+    c.font = '700 9px system-ui'; c.textAlign = 'center'; c.fillStyle = '#756051';
+    c.fillText(label, gx, gy + 17);
+    c.restore();
+  }
+
+  class ParticleSystem {
+    constructor() { this.items = []; }
+    clear() { this.items.length = 0; }
+    spawn(x, y, opts = {}) {
+      this.items.push({
+        x, y,
+        vx: opts.vx ?? (Math.random() - 0.5) * 140,
+        vy: opts.vy ?? (-80 - Math.random() * 140),
+        g: opts.g ?? 360,
+        size: opts.size ?? (4 + Math.random() * 5),
+        color: opts.color ?? '#FFF',
+        alpha: 1, life: 0, maxLife: opts.life ?? (0.45 + Math.random() * 0.35),
+        shape: opts.shape ?? 'circle',
+        rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 8,
+        text: opts.text || ''
+      });
+    }
+    burst(x, y, count, opts = {}) { for (let i = 0; i < count; i++) this.spawn(x, y, opts); }
+    ring(x, y, color = '#D9772B') {
+      this.items.push({ x, y, vx: 0, vy: 0, g: 0, size: 12, color, alpha: 0.8, life: 0, maxLife: 0.32, shape: 'ring', rot: 0, vrot: 0 });
+    }
+    update(dt) {
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const p = this.items[i]; p.life += dt;
+        if (p.life >= p.maxLife) { this.items.splice(i, 1); continue; }
+        p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt;
+        p.alpha = 1 - p.life / p.maxLife;
+        if (p.shape === 'ring') p.size += dt * 110;
+      }
+    }
+    draw(c) {
+      for (const p of this.items) {
+        c.save(); c.globalAlpha = Math.max(0, p.alpha);
+        c.translate(p.x, p.y); c.rotate(p.rot);
+        if (p.shape === 'ring') {
+          c.strokeStyle = p.color; c.lineWidth = 3;
+          c.beginPath(); c.arc(0, 0, p.size / 2, 0, Math.PI * 2); c.stroke();
+        } else if (p.shape === 'rect') {
+          c.fillStyle = p.color; c.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+        } else if (p.shape === 'text') {
+          c.font = `900 ${p.size}px system-ui`; c.textAlign = 'center'; c.fillStyle = p.color; c.fillText(p.text, 0, 0);
+        } else {
+          c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size/2, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+      }
+    }
+  }
+
+  /* ==================== UI UPDATES ==================== */
+  function updateSensorUI() {
+    $('btnSound').textContent = save.soundOn ? '🔊' : '🔇';
+    $('btnSound').classList.toggle('active', save.soundOn);
+    $('btnMotion').textContent = save.motionOn ? '📲' : '📱';
+    $('btnMotion').classList.toggle('active', save.motionOn);
+
+    const sc = $('homeSensorCard');
+    sc.classList.toggle('on', save.motionOn);
+    $('sensorTitle').textContent = save.motionOn ? '陀螺仪体感已开启' : '推荐开启陀螺仪体感';
+    $('sensorDesc').textContent = save.motionOn
+      ? '倾斜倾倒/拉花 · 快摇涮毛肚/摇奶茶/撒料（也可纯触控）'
+      : '倾倒手机倒水/拉花，快摇手机涮毛肚/摇奶茶/撒孜然';
+    $('btnEnableSensorHome').textContent = save.motionOn ? '已开启' : '开启体感';
+
+    const hs = $('hudSensor');
+    if (hs) {
+      hs.classList.toggle('off', !save.motionOn);
+      hs.textContent = save.motionOn ? '📲 体感已开' : '📱 点此启体感';
+    }
+  }
+
+  function renderHome() {
+    updateSensorUI();
+    const sw = $('storeSwitcher');
+    sw.dataset.store = save.store;
+    sw.querySelectorAll('.store-tab').forEach(b => b.classList.toggle('active', b.dataset.store === save.store));
+
+    const isCafe = save.store === 'cafe';
+    $('statusBanner').classList.toggle('restaurant', !isCafe);
+    $('btnOrderToggle').classList.toggle('on', save.ordered);
+    $('btnOrderToggle').textContent = save.ordered ? '已下单' : '练习中';
+    if (save.ordered) {
+      $('statusTitle').textContent = isCafe ? '模拟排队中 · 前面还剩几杯' : '模拟等位中 · 即将安排入座';
+      $('statusDesc').textContent = isCafe ? '已绑定本单，凑 20 份同口味碎片换 8 折券' : '攒碎片，入座点单即可激活轻权益';
+    } else {
+      $('statusTitle').textContent = '未下单 · 自由练习模式';
+      $('statusDesc').textContent = '可直接体验全部交互，下单后计入碎片与券';
+    }
+
+    const list = Object.values(GAMES).filter(g => g.store === save.store);
+    $('sectionTitle').textContent = isCafe ? '奶茶店 · 选一款亲手做' : '餐馆店 · 选一款来解闷';
+    $('sectionNote').textContent = `共 ${list.length} 个 Demo`;
+    const grid = $('gameCards');
+    grid.className = 'cards-grid' + (isCafe ? ' cafe' : '');
+    grid.innerHTML = list.map(g => {
+      const f = Math.min(20, save.fragments[g.id] || 0);
+      return `<button class="game-card" data-launch="${g.id}">
+        <div class="art-badge" style="background:${g.bg};">${g.emoji}</div>
+        <div class="card-info">
+          <span class="card-top-tag" style="background:${g.tagBg};color:${g.tagColor};">${g.tag}</span>
+          <div class="card-name">${g.name}</div>
+          <div class="card-desc">${g.desc}</div>
+          <div class="frag-mini"><div class="frag-track"><div class="frag-fill" style="width:${(f/20)*100}%"></div></div><span class="frag-text">${f}/20</span></div>
+        </div>
+      </button>`;
+    }).join('');
+    grid.querySelectorAll('[data-launch]').forEach(el => el.onclick = () => launchGame(el.dataset.launch));
+
+    const quick = $('quickStrip');
+    quick.innerHTML = Object.values(GAMES).map(g => `<button class="quick-chip ${g.store===save.store?'current':''}" data-launch="${g.id}">${g.emoji} ${g.name}</button>`).join('');
+    quick.querySelectorAll('[data-launch]').forEach(el => el.onclick = () => launchGame(el.dataset.launch));
+    $('walletDockLabel').textContent = save.coupons.length ? `券包 (${save.coupons.length})` : '碎片与券';
+  }
+
+  function renderGuide({ badge = '直觉触控', badgeClass = '', title, hint, pctText, pctNum = null, tag = '直接操作画面里的物体', fallbackLabel = '', onFallback = null }) {
+    deckEl.innerHTML = `
+      <div class="guide-top">
+        <div class="guide-title">${title}<span class="guide-badge ${badgeClass}">${badge}</span></div>
+        <div class="guide-pct">${pctText}</div>
+      </div>
+      <div class="guide-hint">${hint}</div>
+      ${pctNum !== null ? `<div class="mini-progress-bar"><div style="width:${Math.max(0,Math.min(100,pctNum))}%"></div></div>` : ''}
+      <div class="guide-footer">
+        <span class="gesture-tag">${tag}</span>
+        ${fallbackLabel ? `<button class="fallback-chip" id="deckFallback">${fallbackLabel}</button>` : ''}
+      </div>`;
+    if (fallbackLabel && onFallback) {
+      $('deckFallback').onclick = onFallback;
+    }
+  }
+  function updateGuideProgress(pctText, pctNum) {
+    const p = deckEl.querySelector('.guide-pct');
+    if (p && p.textContent !== pctText) p.textContent = pctText;
+    const b = deckEl.querySelector('.mini-progress-bar > div');
+    if (b) b.style.width = `${Math.max(0, Math.min(100, pctNum))}%`;
+  }
+
+  /* ==================== GAME ENGINE ==================== */
+  let rafId = null, lastTs = 0, currentGame = null, currentGameId = null, hiddenAt = 0, gameActive = false;
+
+  document.addEventListener('visibilitychange', () => {
+    if (!gameActive || !currentGame) return;
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt > 0) {
+      const away = Math.round((Date.now() - hiddenAt) / 1000); hiddenAt = 0;
+      if (away >= 3) {
+        currentGame.score = (currentGame.score || 0) + 3;
+        updateHudLeft();
+        showToast('欢迎回来！原地静置更入味，风味 +3', 2100);
+        haptic.tick(); sfx('pop');
+      }
+    }
+  });
+
+  function updateStepDots(total, idx) {
+    stepDotsEl.innerHTML = Array.from({ length: total }, (_, i) =>
+      `<span class="step-dot ${i < idx ? 'done' : i === idx ? 'active' : ''}"></span>`
+    ).join('');
+  }
+  function updateHudLeft() {
+    if (currentGame) $('hudLeft').textContent = `✨ 手艺分 ${Math.round(currentGame.score || 0)}`;
+  }
+  function setPointer(h) {
+    canvas.onpointerdown = (e) => {
+      const r = canvas.getBoundingClientRect();
+      h.down && h.down(e.clientX - r.left, e.clientY - r.top, e);
+    };
+    canvas.onpointermove = (e) => {
+      const r = canvas.getBoundingClientRect();
+      h.move && h.move(e.clientX - r.left, e.clientY - r.top, e);
+    };
+    canvas.onpointerup = canvas.onpointercancel = (e) => {
+      const r = canvas.getBoundingClientRect();
+      h.up && h.up(e.clientX - r.left, e.clientY - r.top, e);
+    };
+  }
+  function clearLoop() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = null;
+  }
+
+  function launchGame(id, recipeIdx = 0) {
+    clearLoop();
+    currentGameId = id;
+    save.store = GAMES[id].store;
+    persist();
+    homeScreen.classList.remove('active');
+    gameScreen.classList.add('active');
+    $('resultModal').classList.remove('open');
+    gameActive = true;
+    resizeCanvas();
+    updateSensorUI();
+    calibrateTilt();
+
+    const builders = { milktea: createMilkTea, coffee: createCoffee, hotpot: createHotPot, stirfry: createStirFry, bbq: createBbq, serve: createServe };
+    currentGame = builders[id](recipeIdx);
+    updateHudLeft();
+
+    lastTs = performance.now();
+    const tick = (ts) => {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (currentGame) {
+        sensors.shakeLevel *= Math.pow(0.18, dt);
+        currentGame.update(dt);
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        currentGame.draw(ctx, canvasW, canvasH);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function finishGame(summary) {
+    if (!currentGame) return;
+    const id = currentGameId, meta = GAMES[id];
+    const hurried = !!summary.hurried;
+    const finalScore = Math.max(45, Math.min(100, Math.round(summary.score)));
+    const grade = hurried ? 'A' : (finalScore >= 86 ? 'S' : finalScore >= 68 ? 'A' : 'B');
+    const gainBase = hurried ? 2 : (grade === 'S' ? 3 : grade === 'A' ? 2 : 1);
+    const bonus = (save.ordered && (save.plays[id] || 0) === 0) ? 2 : 0;
+    const total = save.ordered ? gainBase + bonus : 0;
+
+    let unlocked = null;
+    if (save.ordered) {
+      save.plays[id] = (save.plays[id] || 0) + 1;
+      save.fragments[id] = (save.fragments[id] || 0) + total;
+      save.streak = (save.streak || 0) + 1;
+      if (save.fragments[id] >= 20) {
+        save.fragments[id] -= 20;
+        unlocked = { id: `${id}_${Date.now()}`, title: meta.rewardName, code: 'WP-' + Math.random().toString(36).slice(2,7).toUpperCase() };
+        save.coupons.unshift(unlocked);
+      }
+    }
+    if (finalScore > (save.best[id] || 0)) save.best[id] = finalScore;
+    persist();
+    sfx('win'); haptic.win();
+
+    const fNow = save.fragments[id] || 0;
+    $('receiptContent').innerHTML = `
+      <div style="font-size:11px;font-weight:700;color:var(--ink-faint);letter-spacing:.08em;">${hurried ? '⚡ 急单快速打包' : '匿名风味纪念小票'}</div>
+      <div class="grade-stamp ${grade}">${grade}</div>
+      <div class="receipt-title">${summary.title}</div>
+      <div class="receipt-sub">${summary.subtitle}</div>
+      <div class="score-row">${(summary.metrics||[]).map(m=>`<span class="metric-pill">${m}</span>`).join('')}</div>
+      <div class="frag-box">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px;">
+          <span>${meta.emoji} ${meta.name}碎片</span>
+          <span style="color:var(--amber);">${save.ordered ? `+${total} 份${bonus?' (含首单+2)':''}` : '练习模式'}</span>
+        </div>
+        <div class="frag-track" style="height:8px;"><div class="frag-fill" style="width:${Math.min(100,(fNow/20)*100)}%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-top:5px;">
+          <span>进度 ${fNow} / 20</span>
+          <span>${unlocked ? '🎉 已解锁 8 折券！' : `差 ${20-fNow} 份领 8 折券`}</span>
+        </div>
+      </div>
+      ${save.ordered ? `<div class="reward-tag">${unlocked ? `🎁 解锁：${unlocked.title}` : `🎊 掉落：${meta.miniReward}（模拟）`}</div>` : ''}
+      ${summary.secretNote ? `<div style="font-size:11.5px;color:var(--coffee);margin-top:8px;font-weight:700;">💡 ${summary.secretNote}</div>` : ''}
+      <div class="privacy-stamp">🛡️ 分享小票默认隐藏取餐号、桌号与个人信息</div>`;
+    $('resultModal').classList.add('open');
+  }
+
+  function renderTicketRail(recipes, activeIdx, onPick) {
+    ticketRailEl.style.display = 'flex';
+    ticketRailEl.innerHTML = recipes.map((r, i) => `
+      <div class="ticket-card ${r.mine?'mine':''} ${i===activeIdx?'selected':''}" data-idx="${i}">
+        <div class="ticket-badge">${r.mine?'⭐ 我的本命杯':'盲单 · 人气风味'}</div>
+        <div class="ticket-label">${r.mine?r.label:'猜猜是什么口味？'}</div>
+        <div class="ticket-clue">${r.clue}</div>
+      </div>`).join('');
+    ticketRailEl.querySelectorAll('[data-idx]').forEach(el => el.onclick = () => onPick(Number(el.dataset.idx)));
+  }
+
+  /* ================================================================
+     1. MILKTEA — 直接点冰桶 / 涂抹杯壁虎纹(或锤柠檬/压葡萄) / 歪手机倾倒 / 快摇 / 滑封膜 / 长按吸管
+     ================================================================ */
+  function createMilkTea(recipeIdx = 0) {
+    const recipe = MILKTEA_RECIPES[recipeIdx % MILKTEA_RECIPES.length];
+    const ps = new ParticleSystem();
+    let step = 0; // 0 ice, 1 prep/wipe, 2 tilt pour, 3 shake/cream, 4 seal, 5 sip
+    let iceCount = 0;
+    let prepProg = 0;
+    let fill = 0;
+    let pitcherTilt = 0;
+    let draggingPitcher = false;
+    let shakeProg = 0, shakeWob = 0;
+    let toppings = 0, sealSlide = 0, sealed = false;
+    let sipProg = 0, holdingSip = false;
+    let score = 20;
+    let tigerStrokes = [];
+    let activeDown = false, lastPt = null, smashAnim = 0;
+    let cupReveal = recipe.mine ? 1 : 0;
+
+    $('gameTitle').textContent = recipe.mine ? `我的本命杯 · ${recipe.label}` : '匿名盲单 · 猜风味';
+    renderTicketRail(MILKTEA_RECIPES, recipeIdx, (i) => launchGame('milktea', i));
+
+    function cupGeo() { return { cx: canvasW * 0.5, cy: canvasH * 0.56 }; }
+    function iceTrayGeo() { return { x: canvasW * 0.5, y: canvasH * 0.19 }; }
+
+    function updateGuide() {
+      const guides = [
+        { badge: '点冰块', title: '① 直接点上方冰桶', hint: '每点一下掉 1 块冰进杯子（短振）', pctText: `${iceCount}/4`, pctNum: iceCount/4*100, tag: '冰块落在杯里后长振进入下一步' },
+        { badge: recipe.mode === 'boba' ? '涂抹杯壁' : '直接敲打', badgeClass: 'wipe',
+          title: recipe.mode === 'boba' ? '② 手指涂抹杯壁挂虎纹' : recipe.mode === 'lemon' ? '② 直接猛锤杯中柠檬' : '② 手指揉压杯底葡萄',
+          hint: recipe.mode === 'boba' ? '在玻璃杯壁上来回滑动抹出黑糖挂壁！' : recipe.mode === 'lemon' ? '直接点击杯子里的黄柠檬 6 下暴打出汁' : '在杯底紫葡萄上按压滑动挤出果汁',
+          pctText: `${Math.round(prepProg*100)}%`, pctNum: prepProg*100, tag: '每一下都有实时震动反馈' },
+        { badge: '陀螺仪倾倒', badgeClass: 'gyro',
+          title: '③ 倾倒手机倒茶/倒奶', hint: '向左歪手机（或直接按住右上水壶往下倾）到金色虚线！',
+          pctText: `${Math.round(fill*100)}%`, pctNum: fill*100, tag: '倒液过程连续微振 · 达标长振',
+          fallbackLabel: '点水壶倒液', onFallback: () => { fill = Math.min(0.84, fill + 0.18); sfx('pour'); haptic.pour(); if (fill >= 0.78) finishPour(); } },
+        { badge: recipe.mode === 'cheese' ? '画圈涂抹' : '快速摇晃', badgeClass: 'gyro',
+          title: recipe.mode === 'cheese' ? '④ 手指画圈打发奶盖' : '④ 快速摇晃手机融合',
+          hint: recipe.mode === 'cheese' ? '在杯口顶部来回画圈打出绵密奶盖' : '摇晃手机 4 下（或直接按住杯子左右猛晃）！',
+          pctText: `${Math.round(shakeProg*100)}%`, pctNum: shakeProg*100, tag: '摇一下短振 · 挂霜完成长振',
+          fallbackLabel: '晃一下杯子', onFallback: () => doShake(0.3) },
+        { badge: '撒料封膜', title: '⑤ 点杯口撒料 → 横划封膜', hint: toppings < 3 ? `先直接点杯口撒满小料 (${toppings}/3)` : '左右划过杯口热压封膜！',
+          pctText: sealed ? '100%' : `${toppings}/3`, pctNum: toppings < 3 ? toppings/3*60 : 60 + sealSlide*40, tag: '划过杯口立即压膜长振' },
+        { badge: recipe.mine ? '长按吸管' : '掀盖揭晓', title: recipe.mine ? '⑥ 长按吸管先尝一口' : '⑥ 点杯身掀开盲单真相',
+          hint: recipe.mine ? '直接按住那根红吸管偷喝第一口！' : '看看刚才做的到底是哪款人气饮品',
+          pctText: `${Math.round(sipProg*100)}%`, pctNum: sipProg*100, tag: '完成后解锁匿名风味小票' }
+      ];
+      updateStepDots(6, step);
+      renderGuide(guides[step]);
+    }
+
+    function nextStep(s, toast) {
+      step = s;
+      if (s === 2) { cupReveal = Math.max(cupReveal, 0.45); calibrateTilt(); }
+      if (s === 3) cupReveal = Math.max(cupReveal, 0.72);
+      if (s === 5) cupReveal = 1;
+      haptic.stepDone();
+      if (toast) showToast(toast);
+      updateGuide();
+    }
+
+    function finishPour() {
+      const diff = Math.abs(fill - 0.78);
+      score += diff < 0.08 ? 22 : 14;
+      updateHudLeft();
+      nextStep(3, diff < 0.08 ? '水位卡线绝了！+22' : '倾倒配比正好～');
+    }
+
+    function doShake(amt = 0.28) {
+      if (step !== 3) return;
+      shakeProg = Math.min(1, shakeProg + amt);
+      shakeWob = 1; score += 6;
+      sfx(recipe.mode === 'cheese' ? 'wipe' : 'shake');
+      haptic.impact();
+      const { cx, cy } = cupGeo();
+      ps.burst(cx, cy - 10, 7, { color: recipe.mode === 'cheese' ? '#FFF8E6' : '#FFF', size: 6, vy: -90 });
+      updateHudLeft();
+      if (shakeProg >= 1) nextStep(4, recipe.mode === 'cheese' ? '奶盖打得像云朵！' : '摇匀挂霜！准备封口');
+      else updateGuide();
+    }
+
+    function complete(hurried) {
+      finishGame({
+        hurried,
+        score: hurried ? Math.max(70, score) : score + 10,
+        title: recipe.label,
+        subtitle: recipe.mine ? '本命杯亲手完工，真杯叫号记得戳膜！' : '成功猜出门店人气盲单风味！',
+        metrics: [recipe.mode === 'boba' ? `虎纹颜值 ${Math.min(100,Math.round(score))}` : recipe.mode === 'lemon' ? `暴打爽度 ${Math.min(100,Math.round(score))}` : `奶盖绵密度 ${Math.min(100,Math.round(score))}`, `小料 ${toppings} 份`],
+        secretNote: recipe.secretNote
+      });
+    }
+
+    setPointer({
+      down: (x, y) => {
+        activeDown = true; lastPt = { x, y };
+        const { cx, cy } = cupGeo();
+        const tray = iceTrayGeo();
+        ps.ring(x, y, '#D9772B');
+
+        if (step === 0) {
+          if (Math.hypot(x - tray.x, y - tray.y) < 88 || y < canvasH * 0.36) {
+            iceCount++; score += 4; sfx('ice'); haptic.tick();
+            ps.burst(cx, cy - 10, 7, { color: '#DCF6FF', size: 8, shape: 'rect', vy: -90 });
+            updateHudLeft();
+            if (iceCount >= 4) nextStep(1, '冰块落满！开始处理鲜料');
+            else updateGuide();
+          } else { showToast('点一下上方冰桶里的冰块！'); }
+        } else if (step === 1 && recipe.mode === 'lemon') {
+          if (Math.hypot(x - cx, y - (cy + 38)) < 90) {
+            prepProg = Math.min(1, prepProg + 0.18); smashAnim = 1; score += 5;
+            sfx('smash'); haptic.impact();
+            ps.burst(x, y, 8, { color: '#FFE047', size: 7, vy: -120 });
+            updateHudLeft();
+            if (prepProg >= 1) nextStep(2, '暴打爆汁！歪手机倾倒茶汤');
+            else updateGuide();
+          } else showToast('直接点杯底那片黄柠檬锤下去！');
+        } else if (step === 2) {
+          if (x > canvasW * 0.56 || y < canvasH * 0.45) draggingPitcher = true;
+          else showToast('倾斜手机或按住右上水壶倒水！');
+        } else if (step === 4) {
+          if (toppings < 3 && Math.hypot(x - cx, y - (cy - 76)) < 92) {
+            toppings++; score += 5; sfx('pop'); haptic.tick();
+            ps.burst(x, cy - 72, 8, { color: recipe.mode === 'boba' ? '#2B160C' : '#F3C63E', size: 7, vy: -70 });
+            updateHudLeft();
+            if (toppings >= 3) showToast('料齐啦！横划过杯口热压封膜');
+            updateGuide();
+          } else if (toppings >= 3 && Math.abs(y - (cy - 86)) < 55) {
+            sealSlide = Math.min(1, sealSlide + 0.4);
+          }
+        } else if (step === 5) {
+          if (recipe.mine) {
+            if (Math.hypot(x - (cx + 22), y - (cy - 110)) < 75 || Math.abs(y - (cy - 80)) < 70) holdingSip = true;
+            else showToast('长按杯上的红吸管尝一口！');
+          } else complete(false);
+        }
+      },
+      move: (x, y) => {
+        if (!activeDown || !lastPt) return;
+        const { cx, cy } = cupGeo();
+        const dist = Math.hypot(x - lastPt.x, y - lastPt.y);
+
+        if (step === 1 && (recipe.mode === 'boba' || recipe.mode === 'cheese')) {
+          const inCup = Math.abs(x - cx) < 76 && y > cy - 92 && y < cy + 98;
+          if (inCup && dist > 10) {
+            if (recipe.mode === 'boba') tigerStrokes.push({ x1: lastPt.x - cx, y1: lastPt.y - cy, x2: x - cx, y2: y - cy });
+            prepProg = Math.min(1, prepProg + 0.045);
+            score += 0.6;
+            if (dist > 14) { sfx('wipe'); haptic.tick(); }
+            ps.burst(x, y, 2, { color: recipe.mode === 'boba' ? '#4B2A18' : '#8E3E90', size: 5, vy: -40 });
+            updateHudLeft();
+            if (prepProg >= 1) { activeDown = false; nextStep(2, recipe.mode === 'boba' ? '虎纹绝美挂壁！倾斜倒鲜奶' : '果肉压碎满汁！倾倒茶底'); }
+            else updateGuide();
+          }
+        } else if (step === 3) {
+          const inZone = recipe.mode === 'cheese'
+            ? (Math.hypot(x - cx, y - (cy - 75)) < 88)
+            : (Math.hypot(x - cx, y - cy) < 95);
+          if (inZone && dist > 20) {
+            doShake(0.085);
+            lastPt = { x, y };
+            return;
+          }
+        } else if (step === 4 && toppings >= 3 && Math.abs(y - (cy - 86)) < 58 && dist > 8) {
+          sealSlide = Math.min(1, sealSlide + dist / 145);
+          haptic.tick();
+          if (sealSlide >= 1 && !sealed) {
+            sealed = true; score += 12; sfx('seal'); updateHudLeft();
+            nextStep(5, recipe.mine ? '封膜啦！长按吸管先尝一口' : '封膜完成！点杯身揭晓盲单');
+          } else updateGuide();
+        }
+        lastPt = { x, y };
+      },
+      up: () => { activeDown = false; lastPt = null; draggingPitcher = false; holdingSip = false; }
+    });
+
+    updateGuide();
+
+    return {
+      get score() { return score; },
+      set score(v) { score = v; },
+      onShake: () => { if (step === 3) doShake(0.28); },
+      hurryFinish: () => complete(true),
+      update: (dt) => {
+        ps.update(dt);
+        if (smashAnim > 0) smashAnim = Math.max(0, smashAnim - dt * 5);
+        if (shakeWob > 0) shakeWob = Math.max(0, shakeWob - dt * 2.5);
+        if (step === 2) {
+          const gyroPour = save.motionOn ? Math.max(0, -sensors.tiltX * 1.1, Math.abs(sensors.tiltX) - 0.16) : 0;
+          const targetTilt = draggingPitcher ? 0.95 : Math.min(1, gyroPour * 1.25);
+          pitcherTilt += (targetTilt - pitcherTilt) * Math.min(1, dt * 10);
+          if (pitcherTilt > 0.22) {
+            fill = Math.min(1, fill + dt * (0.28 + pitcherTilt * 0.34));
+            haptic.pour();
+            if (Math.random() < 0.38) {
+              sfx('pour');
+              ps.spawn(canvasW * 0.5 + 8, canvasH * 0.31, { color: recipe.liquid, size: 5, vx: -12, vy: 150, life: 0.38 });
+            }
+            updateGuideProgress(`${Math.round(fill*100)}%`, fill*100);
+            if (fill >= 0.78) finishPour();
+          }
+        }
+        if (step === 5 && holdingSip && recipe.mine) {
+          sipProg = Math.min(1, sipProg + dt * 0.85);
+          haptic.pour();
+          if (Math.random() < 0.32) sfx('pour');
+          updateGuideProgress(`${Math.round(sipProg*100)}%`, sipProg*100);
+          if (sipProg >= 1) { holdingSip = false; complete(false); }
+        }
+      },
+      draw: (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#FBF3E7'); bg.addColorStop(1, '#EFE0C9');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#D9BE9B'; c.fillRect(0, h * 0.79, w, h * 0.21);
+        c.fillStyle = '#C7A983'; c.fillRect(0, h * 0.79, w, 5);
+
+        const { cx, cy } = cupGeo();
+
+        // Step 0: Interactive Ice Bucket directly above cup
+        if (step === 0) {
+          const tray = iceTrayGeo();
+          c.fillStyle = '#D3EEF7'; c.strokeStyle = '#7FBBD1'; c.lineWidth = 3;
+          roundRect(c, tray.x - 56, tray.y - 26, 112, 48, 16); c.fill(); c.stroke();
+          for (let i = 0; i < 4 - iceCount; i++) {
+            c.fillStyle = 'rgba(255,255,255,0.92)';
+            roundRect(c, tray.x - 42 + i * 24, tray.y - 16, 20, 20, 5); c.fill();
+          }
+          drawTargetRing(c, tray.x, tray.y, 44, '#3692B3', '点冰块');
+        }
+
+        // Step 2: Pouring Pitcher that tilts with Gyroscope!
+        if (step === 2) {
+          const px = cx + 82, py = cy - 135;
+          c.save(); c.translate(px, py); c.rotate(-pitcherTilt * 0.92);
+          c.fillStyle = '#FFFDF8'; c.strokeStyle = '#8F7159'; c.lineWidth = 3;
+          roundRect(c, -26, -24, 52, 48, 12); c.fill(); c.stroke();
+          c.fillStyle = recipe.liquid; c.fillRect(-21, -2, 42, 22);
+          c.restore();
+          if (pitcherTilt > 0.22) {
+            c.strokeStyle = recipe.liquid; c.lineWidth = 9; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(cx + 52, cy - 125); c.quadraticCurveTo(cx + 18, cy - 90, cx + 6, cy + 80 - fill * 150); c.stroke();
+          }
+          drawTiltGauge(c, w, h, sensors.tiltX, '歪手机倒');
+          drawTargetRing(c, px, py, 34, '#4E8A6A', '按住/歪手机');
+        }
+
+        // Cup transform (shake wobble!)
+        const wob = Math.sin(performance.now() / 36) * 0.22 * shakeWob;
+        c.save();
+        c.translate(cx, cy + smashAnim * 5);
+        c.rotate(wob);
+
+        c.fillStyle = 'rgba(70,42,20,0.16)';
+        c.beginPath(); c.ellipse(0, 102, 62, 11, 0, 0, Math.PI * 2); c.fill();
+
+        const cupPath = () => {
+          c.beginPath(); c.moveTo(-64, -92); c.lineTo(64, -92); c.lineTo(48, 96); c.lineTo(-48, 96); c.closePath();
+        };
+        c.save(); cupPath(); c.clip();
+        c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(-76, -104, 152, 212);
+
+        const effFill = Math.max(0.08 + prepProg * 0.14, fill) * (1 - sipProg * 0.18);
+        const liqY = 96 - effFill * 180;
+        c.fillStyle = recipe.liquid; c.fillRect(-76, liqY, 152, 212);
+
+        if (recipe.mode === 'boba') {
+          c.strokeStyle = 'rgba(65,32,14,0.82)'; c.lineCap = 'round'; c.lineWidth = 8;
+          tigerStrokes.forEach(s => { c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.x2, s.y2); c.stroke(); });
+        }
+        const itemCol = recipe.mode === 'lemon' ? '#F4D03F' : recipe.mode === 'boba' ? '#2B160C' : '#6C2B6F';
+        for (let i = 0; i < Math.round(3 + prepProg * 5); i++) {
+          c.fillStyle = itemCol;
+          c.beginPath(); c.arc(-28 + (i%4)*19, 80 - Math.floor(i/4)*17, recipe.mode === 'lemon' ? 12 : 9, 0, Math.PI*2); c.fill();
+        }
+        for (let i = 0; i < iceCount; i++) {
+          c.fillStyle = 'rgba(220,248,255,0.82)'; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+          roundRect(c, -28 + (i%2)*32, Math.max(liqY+10, 14 - i*14), 26, 24, 6); c.fill(); c.stroke();
+        }
+        if ((recipe.mode === 'cheese' && shakeProg > 0.08) || shakeProg > 0.4) {
+          c.fillStyle = recipe.mode === 'cheese' ? '#FFF8E6' : 'rgba(255,255,255,0.72)';
+          c.fillRect(-76, liqY - (10 + shakeProg * 24) * 0.5, 152, 12 + shakeProg * 26);
+        }
+        for (let i = 0; i < toppings; i++) {
+          c.fillStyle = recipe.mode === 'boba' ? '#2B160C' : '#F3C63E';
+          c.beginPath(); c.arc(-24 + i * 24, liqY, 5.5, 0, Math.PI * 2); c.fill();
+        }
+        if (step === 2) {
+          const gy = 96 - 0.78 * 180;
+          c.strokeStyle = '#E8A317'; c.lineWidth = 2.5; c.setLineDash([7, 5]);
+          c.beginPath(); c.moveTo(-64, gy); c.lineTo(64, gy); c.stroke(); c.setLineDash([]);
+        }
+        if (cupReveal < 1) {
+          c.fillStyle = `rgba(255,250,242,${(1-cupReveal)*0.56})`; c.fillRect(-76, -104, 152, 212);
+        }
+        c.restore();
+
+        cupPath(); c.strokeStyle = 'rgba(130,100,74,0.48)'; c.lineWidth = 3; c.stroke();
+        // Lid / Seal bar
+        if (sealed) {
+          c.fillStyle = '#E8B051'; roundRect(c, -69, -98, 138, 11, 5); c.fill();
+        } else if (step === 4 && toppings >= 3 && sealSlide > 0) {
+          c.fillStyle = '#E8B051'; roundRect(c, -69, -98, 138 * sealSlide, 11, 5); c.fill();
+        }
+
+        // Straw
+        if (step === 5 && recipe.mine) {
+          c.strokeStyle = '#D95D39'; c.lineWidth = 10; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(14, -40); c.lineTo(24, -142); c.stroke();
+          drawTargetRing(c, 22, -124, 30, '#D95D39', '长按吸管');
+        }
+        // Smash stick
+        if (step === 1 && recipe.mode === 'lemon' && smashAnim > 0.05) {
+          c.fillStyle = '#C9955B'; roundRect(c, -7, -120 + smashAnim * 62, 14, 110, 7); c.fill();
+        }
+        c.restore();
+
+        // Direct Target Hints
+        if (step === 1) drawTargetRing(c, cx, cy + (recipe.mode === 'lemon' ? 42 : 0), recipe.mode === 'lemon' ? 42 : 52, '#D9772B', recipe.mode === 'boba' ? '涂抹杯壁' : recipe.mode === 'lemon' ? '猛锤这里' : '按揉这里');
+        if (step === 3) {
+          drawShakeGauge(c, w, h, Math.max(sensors.shakeLevel, shakeWob), recipe.mode === 'cheese' ? '画圈打发' : '快摇融合');
+          drawTargetRing(c, cx, recipe.mode === 'cheese' ? cy - 72 : cy, 48, '#4E8A6A', recipe.mode === 'cheese' ? '画圈这里' : '快摇/划杯身');
+        }
+        if (step === 4) drawTargetRing(c, cx, cy - 86, 42, '#D9772B', toppings < 3 ? '点撒小料' : '横划封膜');
+        if (step === 5 && !recipe.mine) drawTargetRing(c, cx, cy, 52, '#4E8A6A', '点开揭晓');
+
+        c.font = '800 13px system-ui'; c.textAlign = 'center'; c.fillStyle = '#6E5543';
+        c.fillText(cupReveal >= 1 ? recipe.label : `盲单线索：${recipe.clue}`, cx, h * 0.90);
+        ps.draw(c);
+      }
+    };
+  }
+
+  /* ================================================================
+     2. COFFEE — 长按磨豆口 / 手指擦拭抹平粉堆 / 直接长按咖啡粉压实 / 长按萃取 / 倾倒手机拉花
+     ================================================================ */
+  function createCoffee(recipeIdx = 0) {
+    const recipe = COFFEE_RECIPES[recipeIdx % COFFEE_RECIPES.length];
+    const ps = new ParticleSystem();
+    let step = 0; // 0 grind, 1 wipe level, 2 hold tamp ON coffee, 3 extract, 4 tilt latte art
+    let grind = 0, holdingGrind = false;
+    let wipeProg = 0, wipedStrokes = [];
+    let tampProg = 0, holdingTamp = false;
+    let extract = 0, holdingExtract = false;
+    let pourTilt = 0, draggingPour = false, artProg = 0;
+    let artPoints = [];
+    let score = 20;
+    let activeDown = false, lastPt = null;
+
+    $('gameTitle').textContent = recipe.mine ? `咖啡 · ${recipe.label}` : '匿名咖啡盲单';
+    renderTicketRail(COFFEE_RECIPES, recipeIdx, (i) => launchGame('coffee', i));
+
+    function updateGuide() {
+      const guides = [
+        { badge: '长按出粉', title: '① 长按粉碗接咖啡粉', hint: '直接按住中间的黑色粉碗，咖啡粉会堆成小山', pctText: `${Math.round(grind*100)}%`, pctNum: grind*100, tag: '落粉持续细腻微振 · 满后长振' },
+        { badge: '手指擦拭', badgeClass: 'wipe', title: '② 手指擦拭抹平粉堆', hint: '咖啡粉尖尖一堆！直接在粉堆上来回擦拭刮平', pctText: `${Math.round(wipeProg*100)}%`, pctNum: wipeProg*100, tag: '每擦一下沙沙短振 · 平整长振' },
+        { badge: '长按咖啡粉', title: '③ 直接长按咖啡粉压实', hint: '手指按住咖啡粉圆饼别松开，压粉锤会缓缓夯实！', pctText: `${Math.round(tampProg*100)}%`, pctNum: tampProg*100, tag: '压实过程阻尼震动 · 到顶长振' },
+        { badge: '长按咖啡液', title: '④ 长按咖啡杯萃取浓缩', hint: '按住杯心流出黄金油脂，到达 75% 金圈松手最醇香', pctText: `${Math.round(extract*100)}%`, pctNum: extract*100, tag: '随时松手可进入拉花', fallbackLabel: '结束萃取', onFallback: finishExtract },
+        { badge: '陀螺仪拉花', badgeClass: 'gyro', title: '⑤ 倾倒手机浇出拉花', hint: '歪手机倒出奶柱（或直接按住奶缸拖动画爱心）', pctText: `${Math.round(artProg*100)}%`, pctNum: artProg*100, tag: '歪左/右微调花纹 · 满杯长振', fallbackLabel: '点奶缸倾倒', onFallback: () => { artProg = Math.min(1, artProg + 0.25); sfx('pour'); haptic.pour(); if (artProg >= 1) complete(false); } }
+      ];
+      updateStepDots(5, step);
+      renderGuide(guides[step]);
+    }
+
+    function nextStep(s, msg) {
+      step = s;
+      if (s === 4) calibrateTilt();
+      haptic.stepDone();
+      if (msg) showToast(msg);
+      updateGuide();
+    }
+
+    function finishExtract() {
+      const diff = Math.abs(extract - 0.78);
+      score += diff < 0.12 ? 22 : 13;
+      updateHudLeft();
+      nextStep(4, diff < 0.12 ? '黄金虎斑油脂！开始拉花' : '浓缩完成，倾倒拉花！');
+    }
+
+    function complete(hurried) {
+      finishGame({
+        hurried,
+        score: hurried ? Math.max(70, score) : score + 16,
+        title: recipe.label,
+        subtitle: recipe.mine ? '擦粉压实＋倾倒拉花完美出杯！' : '成功解锁吧台人气盲单！',
+        metrics: [`醇厚度 ${Math.min(100,Math.round(score+12))}`, recipe.mode === 'iced' ? '分层绝美' : '爱心拉花'],
+        secretNote: recipe.secretNote
+      });
+    }
+
+    setPointer({
+      down: (x, y) => {
+        activeDown = true; lastPt = { x, y };
+        const cx = canvasW / 2, cy = canvasH * 0.54;
+        const dist = Math.hypot(x - cx, y - cy);
+        ps.ring(x, y, '#8B5E3C');
+        if (step === 0) {
+          if (dist < 95) holdingGrind = true;
+          else showToast('长按中间的黑色粉碗！');
+        } else if (step === 2) {
+          if (dist < 85) { holdingTamp = true; haptic.impact(); sfx('smash'); }
+          else showToast('直接长按在咖啡粉圆饼区域上！');
+        } else if (step === 3) {
+          if (dist < 100) holdingExtract = true;
+          else showToast('长按咖啡杯中心萃取！');
+        } else if (step === 4) {
+          draggingPour = true;
+        }
+      },
+      move: (x, y) => {
+        if (!activeDown || !lastPt) return;
+        const cx = canvasW / 2, cy = canvasH * 0.54;
+        const dist = Math.hypot(x - lastPt.x, y - lastPt.y);
+        if (step === 1 && Math.hypot(x - cx, y - cy) < 88 && dist > 10) {
+          wipedStrokes.push({ x: x - cx, y: y - cy });
+          wipeProg = Math.min(1, wipeProg + 0.055);
+          score += 0.6;
+          if (dist > 14) { sfx('wipe'); haptic.tick(); }
+          ps.burst(x, y, 2, { color: '#7A4E2F', size: 4, vy: -30 });
+          updateHudLeft();
+          if (wipeProg >= 1) { activeDown = false; nextStep(2, '粉面平整！现在长按咖啡粉压实'); }
+          else updateGuide();
+        }
+        if (step === 4 && Math.hypot(x - cx, y - cy) < 92 && dist > 6) {
+          artPoints.push({ x: x - cx, y: y - cy });
+          artProg = Math.min(1, artProg + 0.032);
+          haptic.pour();
+        }
+        lastPt = { x, y };
+      },
+      up: () => {
+        activeDown = false; lastPt = null;
+        holdingGrind = false; holdingTamp = false; draggingPour = false;
+        if (step === 3 && holdingExtract) {
+          holdingExtract = false;
+          if (extract >= 0.45) finishExtract();
+        }
+      }
+    });
+
+    updateGuide();
+
+    return {
+      get score() { return score; },
+      set score(v) { score = v; },
+      hurryFinish: () => complete(true),
+      update: (dt) => {
+        ps.update(dt);
+        if (step === 0 && holdingGrind) {
+          grind = Math.min(1, grind + dt * 0.62);
+          haptic.pour();
+          if (Math.random() < 0.42) {
+            sfx('sizzle');
+            ps.spawn(canvasW/2 + (Math.random()-0.5)*26, canvasH*0.33, { color: '#4E2F1A', size: 4.5, vy: 130, life: 0.4 });
+          }
+          updateGuideProgress(`${Math.round(grind*100)}%`, grind*100);
+          if (grind >= 1) { holdingGrind = false; score += 12; updateHudLeft(); nextStep(1, '粉堆尖啦！用手指擦拭抹平'); }
+        }
+        if (step === 2 && holdingTamp) {
+          tampProg = Math.min(1, tampProg + dt * 0.68);
+          haptic.pour();
+          if (Math.random() < 0.25) sfx('smash');
+          updateGuideProgress(`${Math.round(tampProg*100)}%`, tampProg*100);
+          if (tampProg >= 1) { holdingTamp = false; score += 16; updateHudLeft(); nextStep(3, '压得超扎实！长按杯子萃取'); }
+        }
+        if (step === 3 && holdingExtract) {
+          extract = Math.min(1, extract + dt * 0.46);
+          haptic.pour();
+          if (Math.random() < 0.32) sfx('pour');
+          updateGuideProgress(`${Math.round(extract*100)}%`, extract*100);
+          if (extract >= 0.99) { holdingExtract = false; finishExtract(); }
+        }
+        if (step === 4) {
+          const gyroPour = save.motionOn ? Math.max(0, Math.abs(sensors.tiltX) - 0.14) : 0;
+          const target = draggingPour ? 0.95 : Math.min(1, gyroPour * 1.25);
+          pourTilt += (target - pourTilt) * Math.min(1, dt * 9);
+          if (pourTilt > 0.2) {
+            artProg = Math.min(1, artProg + dt * 0.46);
+            haptic.pour();
+            if (Math.random() < 0.35) sfx('pour');
+            updateGuideProgress(`${Math.round(artProg*100)}%`, artProg*100);
+            if (artProg >= 1) complete(false);
+          }
+        }
+      },
+      draw: (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#F5ECE2'); bg.addColorStop(1, '#E2D0BC');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        const cx = w / 2, cy = h * 0.54;
+
+        if (step <= 2) {
+          // Portafilter handle + basket
+          c.fillStyle = '#3B302A'; roundRect(c, cx + 48, cy - 11, 120, 22, 10); c.fill();
+          c.fillStyle = '#C9C0B9'; c.beginPath(); c.arc(cx, cy, 78, 0, Math.PI*2); c.fill();
+          c.fillStyle = '#2A211C'; c.beginPath(); c.arc(cx, cy, 65, 0, Math.PI*2); c.fill();
+
+          if (grind > 0) {
+            const moundR = step === 0 ? 18 + grind * 46 : 62 - tampProg * 4;
+            c.fillStyle = step === 2 && tampProg > 0.4 ? '#4D2C16' : '#653A1E';
+            c.beginPath(); c.arc(cx, cy, moundR, 0, Math.PI*2); c.fill();
+            // Uneven coffee bump before wiping
+            if (step === 1) {
+              c.fillStyle = `rgba(130, 82, 48, ${0.85 * (1 - wipeProg)})`;
+              c.beginPath(); c.arc(cx + 8, cy - 6, 36 * (1 - wipeProg * 0.65), 0, Math.PI*2); c.fill();
+            }
+          }
+          // Tamp ring directly on coffee grounds
+          if (step === 2) {
+            const s = 1.0 - tampProg * 0.16;
+            c.save(); c.translate(cx, cy); c.scale(s, s);
+            c.strokeStyle = holdingTamp ? '#4E8A6A' : '#E8B051'; c.lineWidth = 6;
+            c.beginPath(); c.arc(0, 0, 56, -Math.PI/2, -Math.PI/2 + Math.PI*2*Math.max(0.08, tampProg)); c.stroke();
+            if (holdingTamp) {
+              c.fillStyle = 'rgba(220,220,220,0.45)';
+              c.beginPath(); c.arc(0, 0, 48, 0, Math.PI*2); c.fill();
+            }
+            c.restore();
+            drawTargetRing(c, cx, cy, 58, '#E8B051', '长按压实咖啡粉');
+          } else if (step === 0) {
+            drawTargetRing(c, cx, cy, 62, '#6B442A', '长按接粉');
+          } else {
+            drawTargetRing(c, cx, cy, 62, '#8B5E3C', '来回擦拭抹平');
+          }
+        } else {
+          // Top-down coffee cup
+          c.fillStyle = 'rgba(60,36,18,0.14)'; c.beginPath(); c.arc(cx+4, cy+8, 96, 0, Math.PI*2); c.fill();
+          c.strokeStyle = '#FFFDF8'; c.lineWidth = 18;
+          c.beginPath(); c.arc(cx+88, cy, 22, -Math.PI*0.45, Math.PI*0.45); c.stroke();
+          c.fillStyle = '#FFFDF8'; c.beginPath(); c.arc(cx, cy, 90, 0, Math.PI*2); c.fill();
+          c.fillStyle = step === 3 ? '#4E2A14' : (recipe.mode === 'iced' ? '#5A341C' : '#9B683E');
+          c.beginPath(); c.arc(cx, cy, 78, 0, Math.PI*2); c.fill();
+
+          if (step === 3) {
+            c.strokeStyle = `rgba(218,152,74,${0.35 + extract*0.6})`;
+            c.lineWidth = 10 + extract * 12;
+            c.beginPath(); c.arc(cx, cy, 54, 0, Math.PI*2); c.stroke();
+            drawTargetRing(c, cx, cy, 68, '#D9772B', '长按萃取');
+          }
+          if (step === 4) {
+            // Latte art heart growing as you tilt/draw
+            c.save(); c.translate(cx, cy + 8);
+            const sc = 0.28 + artProg * 0.95;
+            c.scale(sc, sc);
+            c.fillStyle = '#FFF9EE';
+            c.beginPath();
+            c.moveTo(0, 36);
+            c.bezierCurveTo(-48, 2, -46, -42, 0, -14);
+            c.bezierCurveTo(46, -42, 48, 2, 0, 36);
+            c.fill();
+            c.restore();
+
+            // Custom drawn swirl dots
+            c.fillStyle = 'rgba(255,250,240,0.85)';
+            artPoints.forEach(p => { c.beginPath(); c.arc(cx + p.x, cy + p.y, 7, 0, Math.PI*2); c.fill(); });
+
+            // Tilted milk pitcher
+            const px = cx + 82, py = cy - 122;
+            c.save(); c.translate(px, py); c.rotate(-pourTilt * 0.95);
+            c.fillStyle = '#DCE2E8'; c.strokeStyle = '#73808C'; c.lineWidth = 2.5;
+            roundRect(c, -24, -22, 48, 44, 10); c.fill(); c.stroke();
+            c.restore();
+            if (pourTilt > 0.2) {
+              c.strokeStyle = '#FFFDF5'; c.lineWidth = 8; c.lineCap = 'round';
+              c.beginPath(); c.moveTo(px - 22, py + 4); c.quadraticCurveTo(cx + 26, cy - 52, cx + sensors.tiltX * 22, cy); c.stroke();
+            }
+            drawTiltGauge(c, w, h, sensors.tiltX, '歪手机拉花');
+            drawTargetRing(c, px, py, 32, '#4E8A6A', '按住/歪手机');
+          }
+        }
+        ps.draw(c);
+      }
+    };
+  }
+
+  /* ================================================================
+     3. HOTPOT — 拖底料入锅 / 快速摇晃手机涮毛肚 / 点&涂抹拌蘸碟 / 拖毛肚捞碗
+     ================================================================ */
+  function createHotPot() {
+    const ps = new ParticleSystem();
+    let step = 0; // 0 drop base, 1 shake tripe, 2 wipe/mix sauce, 3 drag tripe to bowl
+    let baseDropped = 0;
+    let dunks = 0, tripeOffset = 0, shakeAnim = 0;
+    let dipMix = 0, dipPicked = 0;
+    let tripePos = null, draggingTripe = false;
+    let score = 20;
+    let activeDown = false, lastPt = null;
+
+    $('gameTitle').textContent = '招牌鸳鸯火锅';
+    ticketRailEl.style.display = 'none';
+
+    function potGeo() { return { cx: canvasW * 0.5, cy: canvasH * 0.53, r: Math.min(canvasW * 0.35, 118) }; }
+
+    function updateGuide() {
+      const guides = [
+        { badge: '拖放底料', title: '① 点/拖牛油底料进锅', hint: '直接点击锅上方飘着的红油块和骨汤包下锅', pctText: `${baseDropped}/2`, pctNum: baseDropped*50, tag: '入锅咕嘟短振 · 开锅长振' },
+        { badge: '快速摇晃', badgeClass: 'gyro', title: '② 快速摇晃手机涮毛肚', hint: '晃动手机七上八下（也可按住筷子上的毛肚上下快划）', pctText: `${dunks}/7`, pctNum: dunks/7*100, tag: '每涮一下脆爽短振 · 涮够长振', fallbackLabel: '涮一下', onFallback: doDunk },
+        { badge: '涂抹拌匀', badgeClass: 'wipe', title: '③ 手指画圈搅拌蘸碟', hint: '先点碗周围香油/蒜泥/辣椒，再在碗里转圈抹匀！', pctText: `${Math.round(dipMix*100)}%`, pctNum: dipMix*100, tag: '拌匀完成立即长振' },
+        { badge: '拖拽出锅', title: '④ 把毛肚拖进上方小碗', hint: '按住红油里的毛肚，往上拖到白瓷小碗里', pctText: '捞碗', pctNum: 90, tag: '落碗完成大长振！' }
+      ];
+      updateStepDots(4, step);
+      renderGuide(guides[step]);
+    }
+
+    function nextStep(s, msg) { step = s; haptic.stepDone(); if (msg) showToast(msg); updateGuide(); }
+
+    function doDunk() {
+      if (step !== 1) return;
+      dunks++; shakeAnim = 1; tripeOffset = (dunks % 2 === 0) ? -34 : 18; score += 6;
+      sfx(dunks % 2 === 0 ? 'pop' : 'sizzle'); haptic.impact();
+      const { cx, cy } = potGeo();
+      ps.burst(cx - 42, cy, 6, { color: '#F0533C', size: 6, vy: -120 });
+      updateHudLeft();
+      if (dunks >= 7) nextStep(2, '七上八下刚刚好！去调灵魂蘸碟');
+      else updateGuide();
+    }
+
+    function complete(hurried) {
+      finishGame({
+        hurried,
+        score: hurried ? Math.max(70, score) : score + 16,
+        title: '鲜毛肚 · 鸳鸯火锅',
+        subtitle: '亲手摇出脆爽七上八下毛肚，蘸碟香气四溢！',
+        metrics: [`爽脆度 ${Math.min(100,Math.round(score+10))}`, `涮动 ${dunks} 下`],
+        secretNote: '鲜毛肚七上八下 12 秒口感最脆弹！'
+      });
+    }
+
+    setPointer({
+      down: (x, y) => {
+        activeDown = true; lastPt = { x, y };
+        const { cx, cy } = potGeo();
+        ps.ring(x, y, '#D1493B');
+        if (step === 0) {
+          if (y < canvasH * 0.45) {
+            baseDropped++; score += 10; sfx('sizzle'); haptic.impact();
+            ps.burst(cx + (baseDropped===1?-40:40), cy, 12, { color: baseDropped===1?'#D63D2F':'#F6E8CC', size: 8, vy: -110 });
+            updateHudLeft();
+            if (baseDropped >= 2) nextStep(1, '开锅沸腾！快摇手机涮毛肚');
+            else updateGuide();
+          } else showToast('点一下上方飘着的底料包！');
+        } else if (step === 2) {
+          if (Math.hypot(x - cx, y - cy) < 88) {
+            if (dipPicked < 3) { dipPicked++; score += 4; sfx('pop'); haptic.tick(); ps.burst(x, y, 5, { color: '#E8A317', size: 5, vy: -50 }); updateGuide(); }
+          }
+        } else if (step === 3) {
+          draggingTripe = true;
+          tripePos = { x, y };
+        }
+      },
+      move: (x, y) => {
+        if (!activeDown || !lastPt) return;
+        const { cx, cy } = potGeo();
+        const dist = Math.hypot(x - lastPt.x, y - lastPt.y);
+        if (step === 1 && Math.abs(y - lastPt.y) > 34) {
+          doDunk(); lastPt = { x, y }; return;
+        }
+        if (step === 2 && Math.hypot(x - cx, y - cy) < 92 && dist > 10) {
+          dipMix = Math.min(1, dipMix + 0.065);
+          score += 0.6;
+          if (dist > 14) { sfx('wipe'); haptic.tick(); }
+          updateHudLeft();
+          if (dipMix >= 1) { activeDown = false; nextStep(3, '蘸碟香爆了！把毛肚拖进上方小碗'); }
+          else updateGuide();
+        }
+        if (step === 3 && draggingTripe) {
+          tripePos = { x, y };
+          if (y < canvasH * 0.25) { draggingTripe = false; complete(false); }
+        }
+        lastPt = { x, y };
+      },
+      up: () => { activeDown = false; lastPt = null; draggingTripe = false; }
+    });
+
+    updateGuide();
+
+    return {
+      get score() { return score; },
+      set score(v) { score = v; },
+      onShake: () => { if (step === 1) doDunk(); },
+      hurryFinish: () => complete(true),
+      update: (dt) => {
+        ps.update(dt);
+        if (shakeAnim > 0) shakeAnim = Math.max(0, shakeAnim - dt * 4);
+        if (baseDropped > 0 && step !== 2 && Math.random() < 0.22) {
+          const { cx, cy } = potGeo();
+          ps.spawn(cx + (Math.random()-0.5)*130, cy + (Math.random()-0.5)*40, { color: 'rgba(255,255,255,0.42)', size: 10+Math.random()*9, g: -50, vy: -30, life: 0.9 });
+        }
+      },
+      draw: (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#FDF1E8'); bg.addColorStop(1, '#F1D4C5');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        const { cx, cy, r } = potGeo();
+
+        if (step === 2) {
+          // Sauce bowl mixing
+          c.fillStyle = '#FFFDF8'; c.strokeStyle = '#CFB89B'; c.lineWidth = 4;
+          c.beginPath(); c.arc(cx, cy, 88, 0, Math.PI*2); c.fill(); c.stroke();
+          c.fillStyle = dipMix > 0.4 ? '#C4682E' : '#F4DFC0';
+          c.beginPath(); c.arc(cx, cy, 70, 0, Math.PI*2); c.fill();
+          c.font = '24px system-ui'; c.textAlign = 'center';
+          c.fillText('🛢', cx - 32, cy - 18); c.fillText('🧄', cx + 28, cy - 16); c.fillText('🌶', cx, cy + 32);
+          drawTargetRing(c, cx, cy, 74, '#D1493B', '画圈搅拌蘸碟');
+          ps.draw(c); return;
+        }
+
+        // Step 0 base packets
+        if (step === 0) {
+          if (baseDropped < 1) {
+            c.fillStyle = '#C9382B'; roundRect(c, cx - 64, h * 0.16, 46, 36, 10); c.fill();
+            c.fillStyle = '#FFF'; c.font = '800 11px system-ui'; c.textAlign = 'center'; c.fillText('牛油', cx - 41, h * 0.16 + 22);
+          }
+          if (baseDropped < 2) {
+            c.fillStyle = '#EFE0C4'; strokeIf(c, '#C9B18A'); roundRect(c, cx + 18, h * 0.16, 46, 36, 10); c.fill();
+            c.fillStyle = '#6E5034'; c.font = '800 11px system-ui'; c.textAlign = 'center'; c.fillText('骨汤', cx + 41, h * 0.16 + 22);
+          }
+          drawTargetRing(c, cx, h * 0.19, 54, '#D1493B', '点下锅底');
+        }
+
+        // Step 3 target bowl above pot
+        if (step === 3) {
+          c.fillStyle = '#FFFDF8'; c.strokeStyle = '#C9B199'; c.lineWidth = 4;
+          c.beginPath(); c.ellipse(cx, h * 0.18, 56, 26, 0, 0, Math.PI*2); c.fill(); c.stroke();
+          drawTargetRing(c, cx, h * 0.18, 42, '#4E8A6A', '拖到这里');
+        }
+
+        // Pot
+        c.fillStyle = 'rgba(80,30,15,0.18)'; c.beginPath(); c.arc(cx, cy + 10, r + 12, 0, Math.PI*2); c.fill();
+        c.fillStyle = '#B8BAC2'; c.beginPath(); c.arc(cx, cy, r + 12, 0, Math.PI*2); c.fill();
+        c.save(); c.beginPath(); c.arc(cx, cy, r, Math.PI*0.5, Math.PI*1.5); c.closePath(); c.clip();
+        c.fillStyle = baseDropped >= 1 ? '#C73527' : '#EFE2D6'; c.fillRect(cx - r, cy - r, r, r*2);
+        c.restore();
+        c.save(); c.beginPath(); c.arc(cx, cy, r, -Math.PI*0.5, Math.PI*0.5); c.closePath(); c.clip();
+        c.fillStyle = baseDropped >= 2 ? '#F6E8CC' : '#EAE2D8'; c.fillRect(cx, cy - r, r, r*2);
+        c.restore();
+        c.strokeStyle = '#C9CBD2'; c.lineWidth = 6; c.beginPath(); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.stroke();
+
+        // Tripe & chopsticks
+        if (step === 1 || step === 3) {
+          const tx = (step === 3 && tripePos) ? tripePos.x : cx - 42;
+          const ty = (step === 3 && tripePos) ? tripePos.y : cy + tripeOffset;
+          c.fillStyle = '#8C3B2B'; c.beginPath(); c.ellipse(tx, ty, 28, 16, -0.1, 0, Math.PI*2); c.fill();
+          if (step === 1) {
+            c.strokeStyle = '#6E4627'; c.lineWidth = 6; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(tx + 28, ty - 95); c.lineTo(tx, ty - 2); c.stroke();
+            drawShakeGauge(c, w, h, Math.max(sensors.shakeLevel, shakeAnim), '快摇涮肚');
+            drawTargetRing(c, tx, ty, 44, '#D1493B', '快摇/上下划');
+          } else {
+            drawTargetRing(c, tx, ty, 38, '#D9772B', '按住上拖');
+          }
+        }
+        ps.draw(c);
+      }
+    };
+    function strokeIf(c, col) { c.strokeStyle = col; c.lineWidth = 2; }
+  }
+
+  /* ================================================================
+     4. STIRFRY — 拖火焰旋钮 / 点案板丢料 / 快抖手机或上甩铁锅 / 斜倾出盘
+     ================================================================ */
+  function createStirFry() {
+    const ps = new ParticleSystem();
+    let step = 0; // 0 flame dial, 1 tap ingredients, 2 shake/flick toss, 3 tilt pan to plate
+    let flame = 0.2;
+    let added = 0;
+    let tosses = 0, tossAir = 0;
+    let panTilt = 0, draggingPan = false;
+    let score = 20;
+    let startY = null;
+
+    $('gameTitle').textContent = '旺火掂锅小炒';
+    ticketRailEl.style.display = 'none';
+
+    function updateGuide() {
+      const guides = [
+        { badge: '拖旋钮', title: '① 直接向右拖动灶火旋钮', hint: '把蓝火拖成旺火红焰（≥75%）', pctText: `${Math.round(flame*100)}%`, pctNum: flame*100, tag: '火力到位立即长振' },
+        { badge: '点丢食材', title: '② 点下方案板食材扔进锅', hint: '蒜末、青椒、嫩肉片，每丢一种滋啦短振', pctText: `${added}/3`, pctNum: added/3*100, tag: '下满 3 样长振' },
+        { badge: '快抖/上甩', badgeClass: 'gyro', title: '③ 向上甩手机或上划铁锅', hint: '把食材抛到空中翻面出锅气（5 次）！', pctText: `${tosses}/5`, pctNum: tosses/5*100, tag: '每次落锅扎实震动', fallbackLabel: '掂锅一下', onFallback: doToss },
+        { badge: '倾斜出盘', badgeClass: 'gyro', title: '④ 向右倾斜手机倒入白盘', hint: '也可直接按住锅把向右下方拖倾斜', pctText: `${Math.round(panTilt*100)}%`, pctNum: panTilt*100, tag: '滑入瓷盘大长振！', fallbackLabel: '直接出锅', onFallback: () => complete(false) }
+      ];
+      updateStepDots(4, step);
+      renderGuide(guides[step]);
+    }
+    function nextStep(s, msg) { step = s; if (s === 3) calibrateTilt(); haptic.stepDone(); if (msg) showToast(msg); updateGuide(); }
+
+    function doToss() {
+      if (step !== 2) return;
+      tosses++; tossAir = 1; score += 8;
+      sfx('toss'); haptic.impact();
+      ps.burst(canvasW/2, canvasH*0.46, 10, { color: '#FF9F3B', size: 6, vy: -170 });
+      updateHudLeft();
+      if (tosses >= 5) nextStep(3, '锅气冲天！向右倾斜手机出锅');
+      else updateGuide();
+    }
+
+    function complete(hurried) {
+      finishGame({
+        hurried,
+        score: hurried ? Math.max(70, score) : score + 14,
+        title: '农家小炒肉 · 锅气满分',
+        subtitle: '大火快炒虎皮青椒，香气锁得死死的！',
+        metrics: [`锅气 ${Math.min(100,Math.round(score+12))}`, `抛炒 ${tosses} 次`],
+        secretNote: '翻炒时轻抖手机就像真大厨掂锅一样！'
+      });
+    }
+
+    setPointer({
+      down: (x, y) => {
+        startY = y;
+        ps.ring(x, y, '#D9772B');
+        if (step === 1 && y > canvasH * 0.68) {
+          added++; score += 8; sfx('sizzle'); haptic.impact();
+          ps.burst(canvasW/2, canvasH*0.52, 12, { color: added===1?'#FFE79A':added===2?'#59A65E':'#C9654B', size: 7, vy: -130 });
+          updateHudLeft();
+          if (added >= 3) nextStep(2, '香气爆啦！快抖/上甩掂锅');
+          else updateGuide();
+        } else if (step === 3) { draggingPan = true; }
+      },
+      move: (x, y) => {
+        if (step === 0 && startY !== null) {
+          flame = Math.max(0.15, Math.min(1, (x - canvasW*0.18) / (canvasW*0.64)));
+          haptic.pour();
+          updateGuide();
+          if (flame >= 0.78) { startY = null; score += 12; updateHudLeft(); nextStep(1, '锅热油润，点食材下锅！'); }
+        } else if (step === 2 && startY !== null && startY - y > 38) {
+          startY = y; doToss();
+        } else if (step === 3 && draggingPan) {
+          panTilt = Math.max(0, Math.min(1, (x - canvasW*0.35) / (canvasW*0.45)));
+          haptic.pour();
+          if (panTilt >= 0.92) { draggingPan = false; complete(false); }
+        }
+      },
+      up: () => { startY = null; draggingPan = false; }
+    });
+
+    updateGuide();
+
+    return {
+      get score() { return score; },
+      set score(v) { score = v; },
+      onShake: () => { if (step === 2) doToss(); },
+      hurryFinish: () => complete(true),
+      update: (dt) => {
+        ps.update(dt);
+        if (tossAir > 0) tossAir = Math.max(0, tossAir - dt * 2.4);
+        if (step === 3 && save.motionOn && sensors.tiltX > 0.25) {
+          panTilt = Math.min(1, panTilt + dt * 0.85);
+          haptic.pour();
+          updateGuideProgress(`${Math.round(panTilt*100)}%`, panTilt*100);
+          if (panTilt >= 1) complete(false);
+        }
+      },
+      draw: (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#FDF6E7'); bg.addColorStop(1, '#EAD3B3');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        const cx = w / 2, cy = h * 0.52;
+
+        // Flame under wok
+        const fh = 18 + flame * 42;
+        const grad = c.createRadialGradient(cx, cy + 44, 6, cx, cy + 44, fh + 28);
+        grad.addColorStop(0, flame > 0.65 ? '#FF982A' : '#58A6FF');
+        grad.addColorStop(1, 'rgba(255,110,40,0)');
+        c.fillStyle = grad; c.beginPath(); c.arc(cx, cy + 44, fh + 28, 0, Math.PI*2); c.fill();
+
+        // Wok
+        c.save();
+        c.translate(cx, cy - Math.sin(tossAir * Math.PI) * 26);
+        c.rotate(panTilt * 0.68 - Math.sin(tossAir * Math.PI) * 0.14);
+        c.fillStyle = '#5C3A22'; roundRect(c, 80, -24, 92, 18, 9); c.fill();
+        c.fillStyle = '#333130';
+        c.beginPath(); c.ellipse(0, 0, 102, 42, 0, 0, Math.PI); c.lineTo(-102, -10); c.lineTo(102, -10); c.closePath(); c.fill();
+        c.strokeStyle = '#524F4D'; c.lineWidth = 4; c.beginPath(); c.ellipse(0, -10, 102, 18, 0, 0, Math.PI*2); c.stroke();
+
+        const airY = Math.sin(tossAir * Math.PI) * 85;
+        const cols = ['#FFE28C', '#4FA85A', '#C95F42', '#E5B24C'];
+        for (let i = 0; i < Math.max(0, added * 4); i++) {
+          c.fillStyle = cols[i % cols.length];
+          c.beginPath(); c.ellipse(-48 + (i%6)*19, -12 - airY - (i%3)*9, 12, 7, i*0.7 + tossAir*3, 0, Math.PI*2); c.fill();
+        }
+        c.restore();
+
+        if (step === 0) {
+          // On-canvas flame knob slider
+          const sx = w * 0.18, sy = h * 0.80, sw = w * 0.64;
+          c.fillStyle = '#E4D2BC'; roundRect(c, sx, sy - 6, sw, 12, 6); c.fill();
+          c.fillStyle = '#D9572A'; roundRect(c, sx, sy - 6, sw * flame, 12, 6); c.fill();
+          c.fillStyle = '#FFFDF8'; c.strokeStyle = '#D9572A'; c.lineWidth = 3;
+          c.beginPath(); c.arc(sx + sw * flame, sy, 18, 0, Math.PI*2); c.fill(); c.stroke();
+          drawTargetRing(c, sx + sw * flame, sy, 26, '#D9572A', '右拖旺火');
+        }
+        if (step === 1) {
+          const items = ['🧄 蒜末', '🫑 青椒', '🥩 肉片'];
+          items.forEach((txt, i) => {
+            if (i < added) return;
+            const ix = w * (0.24 + i * 0.26), iy = h * 0.80;
+            c.fillStyle = '#FFFDF8'; c.strokeStyle = '#CFB597'; c.lineWidth = 2;
+            roundRect(c, ix - 36, iy - 22, 72, 44, 14); c.fill(); c.stroke();
+            c.font = '800 13px system-ui'; c.textAlign = 'center'; c.fillStyle = '#2B1F17';
+            c.fillText(txt, ix, iy + 5);
+          });
+          drawTargetRing(c, w * 0.5, h * 0.80, 48, '#D9772B', '点食材下锅');
+        }
+        if (step === 2) {
+          drawShakeGauge(c, w, h, Math.max(sensors.shakeLevel, tossAir), '上抖掂锅');
+          drawTargetRing(c, cx, cy, 62, '#D9772B', '上划抛炒');
+        }
+        if (step === 3) {
+          c.fillStyle = '#FFFDF8'; c.strokeStyle = '#C9B199'; c.lineWidth = 3;
+          c.beginPath(); c.ellipse(w * 0.82, h * 0.66, 42, 18, 0, 0, Math.PI*2); c.fill(); c.stroke();
+          drawTiltGauge(c, w, h, sensors.tiltX, '右歪倒盘');
+        }
+        ps.draw(c);
+      }
+    };
+  }
+
+  /* ================================================================
+     5. BBQ — 划动扇炭 / 翻转手机或划串翻面 / 拿刷子涂抹烤串 / 快摇手机撒孜然
+     ================================================================ */
+  function createBbq() {
+    const ps = new ParticleSystem();
+    let step = 0; // 0 fan, 1 flip, 2 wipe brush sauce, 3 shake spice
+    let heat = 0;
+    const skewers = [
+      { name: '羊肉', col: '#A84E32', flip: false, brush: 0, spice: 0 },
+      { name: '鸡翅', col: '#C97B3A', flip: false, brush: 0, spice: 0 },
+      { name: '鱿鱼', col: '#F0CFB8', flip: false, brush: 0, spice: 0 },
+      { name: '韭菜', col: '#5B9A4A', flip: false, brush: 0, spice: 0 },
+      { name: '玉米', col: '#F2C14E', flip: false, brush: 0, spice: 0 }
+    ];
+    let score = 20, dragging = false, lastPt = null;
+
+    $('gameTitle').textContent = '夜宵炭火烧烤';
+    ticketRailEl.style.display = 'none';
+
+    function updateGuide() {
+      const flipped = skewers.filter(s => s.flip).length;
+      const brushed = skewers.filter(s => s.brush >= 1).length;
+      const spiced = skewers.reduce((a, b) => a + b.spice, 0);
+      const guides = [
+        { badge: '扇风/摇晃', title: '① 在炭炉上左右划动扇风', hint: '也可轻轻摇晃手机把红炭扇旺！', pctText: `${Math.round(heat*100)}%`, pctNum: heat*100, tag: '炭火通红长振进入翻串' },
+        { badge: '翻转手机', badgeClass: 'gyro', title: '② 翻转手机或横扫翻串', hint: '快速左右翻转手机一键翻面，或手指扫过 5 根烤串', pctText: `${flipped}/5`, pctNum: flipped/5*100, tag: '每翻一串滋啦短振', fallbackLabel: '一键翻面', onFallback: flipAll },
+        { badge: '涂抹刷酱', badgeClass: 'wipe', title: '③ 手指直接在烤串上涂抹酱料', hint: '左右来回刷满 5 根油润琥珀酱！', pctText: `${brushed}/5`, pctNum: brushed/5*100, tag: '刷酱沙沙短振 · 刷完长振' },
+        { badge: '快速摇晃', badgeClass: 'gyro', title: '④ 快速摇晃手机撒孜然辣椒', hint: '抖调料罐的感觉！也可在烤串上方快点', pctText: `${Math.min(100,Math.round(spiced/10*100))}%`, pctNum: spiced/10*100, tag: '每抖一下洒粒短振 · 完结长振', fallbackLabel: '抖一下撒料', onFallback: doSpice }
+      ];
+      updateStepDots(4, step);
+      renderGuide(guides[step]);
+    }
+    function nextStep(s, msg) { step = s; haptic.stepDone(); if (msg) showToast(msg); updateGuide(); }
+
+    function flipAll() {
+      if (step !== 1) return;
+      skewers.forEach((sk, i) => { if (!sk.flip) { sk.flip = true; score += 6; ps.burst(canvasW*(0.18+i*0.16), canvasH*0.48, 5, { color: '#FFC857', size: 6, vy: -90 }); } });
+      sfx('sizzle'); haptic.impact(); updateHudLeft();
+      nextStep(2, '一翻全金黄！手指涂抹秘制酱');
+    }
+
+    function doSpice() {
+      if (step !== 3) return;
+      const i = Math.floor(Math.random() * skewers.length);
+      skewers[i].spice = Math.min(3, skewers[i].spice + 1);
+      score += 4; sfx('shake'); haptic.tick();
+      ps.burst(canvasW*(0.18+i*0.16), canvasH*0.36, 9, { color: Math.random()>0.4?'#D99B38':'#E04431', size: 4.5, vy: 50, g: 220 });
+      updateHudLeft();
+      if (skewers.reduce((a, b) => a + b.spice, 0) >= 10) complete(false);
+      else updateGuide();
+    }
+
+    function hitSkewer(x) {
+      const i = Math.round(((x / canvasW) - 0.18) / 0.16);
+      if (i < 0 || i >= 5) return;
+      const sk = skewers[i];
+      if (step === 1 && !sk.flip) {
+        sk.flip = true; score += 7; sfx('sizzle'); haptic.impact();
+        ps.burst(canvasW*(0.18+i*0.16), canvasH*0.48, 6, { color: '#FFC857', size: 6, vy: -100 });
+        updateHudLeft();
+        if (skewers.every(s => s.flip)) nextStep(2, '双面金黄！开始刷秘制酱');
+        else updateGuide();
+      } else if (step === 2 && sk.brush < 1) {
+        sk.brush = Math.min(1, sk.brush + 0.55); score += 4; sfx('brush'); haptic.tick();
+        ps.burst(canvasW*(0.18+i*0.16), canvasH*0.46, 4, { color: '#D46E22', size: 5, vy: -50 });
+        updateHudLeft();
+        if (skewers.every(s => s.brush >= 1)) nextStep(3, '油润发光！快摇手机撒孜然');
+        else updateGuide();
+      }
+    }
+
+    function complete(hurried) {
+      finishGame({
+        hurried, score: hurried ? Math.max(70, score) : score + 14,
+        title: '炭火 5 串大满足', subtitle: '刷酱＋撒孜然一气呵成，香味爆棚！',
+        metrics: [`入味 ${Math.min(100,Math.round(score+10))}`, '零烤糊'],
+        secretNote: '翻转手机一下能帅气全体翻串！'
+      });
+    }
+
+    setPointer({
+      down: (x, y) => {
+        dragging = true; lastPt = { x, y };
+        ps.ring(x, y, '#FF8C42');
+        if (step === 1 || step === 2) hitSkewer(x);
+        else if (step === 3) doSpice();
+        else if (step === 0) { heat = Math.min(1, heat + 0.16); sfx('fan'); haptic.tick(); updateGuide(); if (heat >= 1) nextStep(1, '红炭旺啦！翻串吧'); }
+      },
+      move: (x, y) => {
+        if (!dragging || !lastPt) return;
+        const dist = Math.hypot(x - lastPt.x, y - lastPt.y);
+        if (step === 0 && dist > 18) {
+          heat = Math.min(1, heat + 0.08); sfx('fan'); haptic.tick();
+          ps.burst(x, y, 3, { color: '#FF7033', size: 5, vy: -80 });
+          updateGuide();
+          if (heat >= 1) { dragging = false; nextStep(1, '红炭旺啦！翻转手机或扫串翻面'); }
+        } else if ((step === 1 || step === 2) && dist > 10) {
+          hitSkewer(x);
+        }
+        lastPt = { x, y };
+      },
+      up: () => { dragging = false; lastPt = null; }
+    });
+
+    updateGuide();
+
+    return {
+      get score() { return score; },
+      set score(v) { score = v; },
+      onShake: () => {
+        if (step === 0) { heat = Math.min(1, heat + 0.32); sfx('fan'); haptic.impact(); if (heat >= 1) nextStep(1, '扇旺啦！翻串'); else updateGuide(); }
+        else if (step === 3) doSpice();
+      },
+      onFlip: () => { if (step === 1) flipAll(); },
+      hurryFinish: () => complete(true),
+      update: (dt) => ps.update(dt),
+      draw: (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#3C2720'); bg.addColorStop(1, '#241712');
+        c.fillStyle = bg; c.fillRect(0, 0, w, h);
+
+        roundRect(c, w*0.07, h*0.32, w*0.86, h*0.42, 18);
+        c.fillStyle = '#2B2625'; c.fill(); c.strokeStyle = '#6A615E'; c.lineWidth = 4; c.stroke();
+
+        const glow = 0.25 + heat * 0.75;
+        for (let i = 0; i < 14; i++) {
+          c.fillStyle = `rgba(255,${85+Math.round(glow*40)},35,${glow*0.8})`;
+          c.beginPath(); c.ellipse(w*(0.14+(i%7)*0.12), h*(0.48+Math.floor(i/7)*0.13), 24, 14, 0.2, 0, Math.PI*2); c.fill();
+        }
+
+        skewers.forEach((sk, i) => {
+          const sx = w * (0.18 + i * 0.16);
+          c.strokeStyle = '#E0C08F'; c.lineWidth = 5; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(sx, h*0.22); c.lineTo(sx, h*0.78); c.stroke();
+          for (let k = 0; k < 4; k++) {
+            const my = h * (0.35 + k * 0.075);
+            c.fillStyle = sk.brush >= 1 ? '#B54B1D' : (sk.brush > 0 ? '#C96528' : (sk.flip ? '#C6703B' : sk.col));
+            roundRect(c, sx - 16, my, 32, 20, 8); c.fill();
+            if (sk.spice > 0) {
+              c.fillStyle = '#F7C948';
+              for (let d = 0; d < sk.spice * 2; d++) {
+                c.beginPath(); c.arc(sx - 8 + d * 4, my + 8 + (d%2)*5, 1.8, 0, Math.PI*2); c.fill();
+              }
+            }
+          }
+          c.font = '800 11px system-ui'; c.textAlign = 'center'; c.fillStyle = '#F5DFC7'; c.fillText(sk.name, sx, h*0.85);
+        });
+
+        if (step === 0) drawTargetRing(c, w/2, h*0.53, 58, '#FF8C42', '左右划扇风');
+        if (step === 1) drawTargetRing(c, w/2, h*0.5, 64, '#FFC857', '翻转手机/横扫');
+        if (step === 2) drawTargetRing(c, w/2, h*0.5, 64, '#E0702A', '手指涂抹刷酱');
+        if (step === 3) drawShakeGauge(c, w, h, sensors.shakeLevel, '快摇撒孜然');
+        ps.draw(c);
+      }
+    };
+  }
+
+  /* ================================================================
+     6. SERVE — 直接拖出餐口菜品送到对应卡通桌，端菜时配合陀螺仪平衡提示
+     ================================================================ */
+  function createServe() {
+    const ps = new ParticleSystem();
+    const dishPool = [
+      { id: 'noodle', emoji: '🍜', name: '热汤面' },
+      { id: 'meat', emoji: '🥩', name: '鲜毛肚' },
+      { id: 'cola', emoji: '🥤', name: '冰可乐' },
+      { id: 'cake', emoji: '🍰', name: '蛋糕' }
+    ];
+    const tables = [
+      { id: 'mine', name: '⭐ 我的07桌', npc: '本人', mine: true, x: 0.5, y: 0.25, want: null },
+      { id: 'cat', name: '窗边猫猫桌', npc: '🐱', mine: false, x: 0.23, y: 0.49, want: null },
+      { id: 'bday', name: '生日一家', npc: '🐻', mine: false, x: 0.77, y: 0.49, want: null },
+      { id: 'rush', name: '急忙上班族', npc: '🦊', mine: false, x: 0.23, y: 0.71, want: null },
+      { id: 'date', name: '露台发呆位', npc: '🐰', mine: false, x: 0.77, y: 0.71, want: null }
+    ];
+    let pass = [null, null]; // bottom kitchen pass directly on canvas!
+    let dragging = null; // { idx, dish, x, y }
+    let delivered = 0, goal = 5, score = 20, spawnClock = 0;
+
+    $('gameTitle').textContent = '虚拟大厅传菜';
+    ticketRailEl.style.display = 'none';
+
+    function passSlotPos(i) { return { x: canvasW * (i === 0 ? 0.34 : 0.66), y: canvasH * 0.89 }; }
+
+    function spawnOrder(force = null) {
+      const empties = tables.filter(t => !t.want);
+      if (!empties.length) return;
+      const t = force && !force.want ? force : empties[Math.floor(Math.random() * empties.length)];
+      const dish = dishPool[Math.floor(Math.random() * dishPool.length)];
+      t.want = dish;
+      if (!pass[0]) pass[0] = dish;
+      else if (!pass[1]) pass[1] = dish;
+    }
+
+    function refillPass() {
+      const needed = tables.filter(t => t.want).map(t => t.want);
+      for (let i = 0; i < 2; i++) {
+        if (!pass[i] && needed.length) pass[i] = needed.find(n => !pass.includes(n)) || needed[0];
+      }
+    }
+
+    function updateGuide() {
+      updateStepDots(goal, Math.min(goal - 1, delivered));
+      renderGuide({
+        badge: '拖拽传菜',
+        title: `已送达 ${delivered} / ${goal} 道`,
+        hint: dragging ? `稳住手机别太歪，拖到想要 ${dragging.dish.emoji} 的桌子！` : '按住底部出餐口的热菜，直接拖到对应卡通桌上',
+        pctText: `${delivered}/${goal}`,
+        pctNum: delivered / goal * 100,
+        tag: '仅「我的07桌」显示本桌模拟进度，其余均为虚拟客'
+      });
+    }
+
+    function complete(hurried) {
+      finishGame({
+        hurried, score: hurried ? Math.max(70, score) : score,
+        title: '虚拟大厅金牌传菜员', subtitle: `亲手拖送 ${delivered} 道菜，零洒汤零泄露！`,
+        metrics: [`送达 ${delivered}/${goal}`, '零隐私泄露'],
+        secretNote: '大厅除本人桌位外全为卡通 NPC 桌，保护顾客隐私！'
+      });
+    }
+
+    setPointer({
+      down: (x, y) => {
+        for (let i = 0; i < 2; i++) {
+          const p = passSlotPos(i);
+          if (pass[i] && Math.hypot(x - p.x, y - p.y) < 48) {
+            dragging = { idx: i, dish: pass[i], x, y };
+            haptic.tick(); sfx('pop'); ps.ring(p.x, p.y, '#4E8A6A');
+            updateGuide(); return;
+          }
+        }
+      },
+      move: (x, y) => {
+        if (dragging) { dragging.x = x; dragging.y = y; }
+      },
+      up: (x, y) => {
+        if (!dragging) return;
+        const hit = tables.find(t => Math.hypot(x - canvasW * t.x, y - canvasH * t.y) < 58);
+        if (hit && hit.want && hit.want.id === dragging.dish.id) {
+          const balanced = !save.motionOn || Math.abs(sensors.tiltX) < 0.35;
+          ps.burst(canvasW * hit.x, canvasH * hit.y, 12, { color: hit.mine ? '#F2B54C' : '#62A37E', size: 7, vy: -120 });
+          sfx('ding'); haptic.stepDone();
+          score += (hit.mine ? 20 : 15) + (balanced ? 3 : 0);
+          delivered++;
+          hit.want = null; pass[dragging.idx] = null; dragging = null;
+          refillPass(); spawnOrder(); updateHudLeft(); updateGuide();
+          if (delivered >= goal) complete(false);
+          else showToast(balanced ? '稳稳上菜！+3' : '送到啦！（端菜保持水平加分）');
+        } else {
+          if (hit) showToast(hit.want ? `这桌要的是 ${hit.want.emoji} 哦` : '这桌暂时没点菜');
+          dragging = null; updateGuide();
+        }
+      }
+    });
+
+    spawnOrder(tables[0]); spawnOrder(tables[1]); spawnOrder(tables[2]);
+    updateGuide();
+
+    return {
+      get score() { return score; },
+      set score(v) { score = v; },
+      hurryFinish: () => complete(true),
+      update: (dt) => {
+        ps.update(dt);
+        spawnClock += dt;
+        if (spawnClock > 2.8) {
+          spawnClock = 0;
+          if (tables.filter(t => t.want).length < 3) spawnOrder();
+          refillPass();
+        }
+      },
+      draw: (c, w, h) => {
+        c.fillStyle = '#F3ECE0'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(130,100,74,0.08)'; c.lineWidth = 1;
+        for (let x = 0; x < w; x += 36) { c.beginPath(); c.moveTo(x,0); c.lineTo(x,h); c.stroke(); }
+        for (let y = 0; y < h; y += 36) { c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+
+        tables.forEach(t => {
+          const tx = w * t.x, ty = h * t.y;
+          const match = dragging && t.want && t.want.id === dragging.dish.id;
+          if (match) drawTargetRing(c, tx, ty, 44, '#4E8A6A', '松手放下');
+          c.fillStyle = 'rgba(60,40,20,0.12)'; roundRect(c, tx - 36, ty - 18, 72, 44, 15); c.fill();
+          c.fillStyle = t.mine ? '#FFF1C2' : '#FFFDF8';
+          c.strokeStyle = t.mine ? '#D99B26' : '#CFB89B'; c.lineWidth = t.mine ? 3 : 2;
+          roundRect(c, tx - 36, ty - 22, 72, 44, 15); c.fill(); c.stroke();
+          c.font = '19px system-ui'; c.textAlign = 'center'; c.fillText(t.mine ? '🧑‍🍳' : t.npc, tx, ty + 6);
+          c.font = '800 10px system-ui'; c.fillStyle = t.mine ? '#8E5A00' : '#756051'; c.fillText(t.name, tx, ty + 35);
+          if (t.want) {
+            c.fillStyle = '#fff'; c.strokeStyle = match ? '#4E8A6A' : '#C9B39B'; c.lineWidth = 2;
+            roundRect(c, tx - 24, ty - 56, 48, 28, 11); c.fill(); c.stroke();
+            c.font = '17px system-ui'; c.fillText(t.want.emoji, tx, ty - 36);
+          }
+        });
+
+        // Bottom kitchen pass bar directly on canvas
+        c.fillStyle = '#E6D6C0'; roundRect(c, 16, h * 0.82, w - 32, h * 0.14, 18); c.fill();
+        for (let i = 0; i < 2; i++) {
+          const p = passSlotPos(i), d = pass[i];
+          c.fillStyle = (d && (!dragging || dragging.idx !== i)) ? '#FFFDF8' : '#EFE5D8';
+          c.strokeStyle = d ? '#D9772B' : '#CBB59B'; c.lineWidth = 2;
+          roundRect(c, p.x - 46, p.y - 24, 92, 48, 14); c.fill(); c.stroke();
+          if (d && (!dragging || dragging.idx !== i)) {
+            c.font = '800 13px system-ui'; c.fillStyle = '#2B1F17'; c.textAlign = 'center';
+            c.fillText(`${d.emoji} ${d.name}`, p.x, p.y + 5);
+          }
+        }
+        if (dragging) {
+          c.save(); c.translate(dragging.x, dragging.y); c.rotate(save.motionOn ? sensors.tiltX * 0.25 : 0);
+          c.fillStyle = '#FFFDF8'; c.strokeStyle = '#4E8A6A'; c.lineWidth = 3;
+          c.beginPath(); c.arc(0, 0, 30, 0, Math.PI*2); c.fill(); c.stroke();
+          c.font = '26px system-ui'; c.textAlign = 'center'; c.fillText(dragging.dish.emoji, 0, 9);
+          c.restore();
+          drawTiltGauge(c, w, h, sensors.tiltX, '稳住托盘');
+        }
+        ps.draw(c);
+      }
+    };
+  }
+
+  /* ==================== WALLET & RANK ==================== */
+  function openWallet() {
+    let html = '';
+    if (save.coupons.length) {
+      html += `<div style="font-size:12px;font-weight:800;color:var(--ink-soft);margin-bottom:6px;">已解锁 8 折券（${save.coupons.length} 张）</div>`;
+      html += save.coupons.map(c => `<div class="coupon-card"><div><div style="font-size:14px;font-weight:900;color:#7C3F08;">${c.title}</div><div style="font-size:11px;color:#9A6228;">演示核销码：${c.code}</div></div><div style="font-size:22px;">🎉</div></div>`).join('');
+    }
+    html += `<div style="font-size:12px;font-weight:800;color:var(--ink-soft);margin:8px 0 6px;">口味碎片（凑满 20 份自动发 8 折券）</div>`;
+    html += Object.values(GAMES).map(g => {
+      const f = save.fragments[g.id] || 0;
+      return `<div class="list-row"><div class="list-avatar">${g.emoji}</div><div class="list-main"><div class="list-name">${g.name} · 最高 ${save.best[g.id]||0} 分</div><div class="frag-track" style="height:6px;margin-top:5px;"><div class="frag-fill" style="width:${(f/20)*100}%"></div></div></div><div class="list-right">${f}/20</div></div>`;
+    }).join('');
+    $('walletContent').innerHTML = html;
+    $('walletModal').classList.add('open');
+  }
+  function openRank() {
+    const myBest = Math.max(...Object.values(save.best), 0);
+    const rows = [...NPC_BOARD];
+    if (myBest > 0) rows.push({ av: '😊', name: '你（匿名游客）', score: myBest, note: `连胜 ${save.streak} 局`, me: true });
+    rows.sort((a, b) => b.score - a.score);
+    $('rankContent').innerHTML = rows.map((r, i) => `<div class="list-row ${r.me?'me':''}"><div style="width:18px;font-weight:900;color:${i<3?'var(--amber)':'var(--ink-faint)'};">${i+1}</div><div class="list-avatar">${r.av}</div><div class="list-main"><div class="list-name">${r.name}</div><div class="list-meta">${r.note}</div></div><div class="list-right">${r.score} 分</div></div>`).join('');
+    $('rankModal').classList.add('open');
+  }
+
+  /* ==================== GLOBAL EVENTS ==================== */
+  $('storeSwitcher').querySelectorAll('.store-tab').forEach(btn => btn.onclick = () => { save.store = btn.dataset.store; persist(); sfx('pop'); renderHome(); });
+  $('btnOrderToggle').onclick = () => { save.ordered = !save.ordered; persist(); sfx('pop'); renderHome(); };
+  $('btnSound').onclick = () => { save.soundOn = !save.soundOn; persist(); updateSensorUI(); if (save.soundOn) sfx('pop'); };
+  $('btnMotion').onclick = () => enableMotion(true);
+  $('btnEnableSensorHome').onclick = () => enableMotion(true);
+  $('hudSensor').onclick = () => enableMotion(true);
+  $('btnQuickPlay').onclick = () => launchGame(save.store === 'cafe' ? 'milktea' : 'hotpot');
+  $('btnWallet').onclick = openWallet;
+  $('btnRank').onclick = openRank;
+  $('btnBackHome').onclick = () => { clearLoop(); gameActive = false; currentGame = null; gameScreen.classList.remove('active'); homeScreen.classList.add('active'); renderHome(); };
+  $('btnHurry').onclick = () => { if (currentGame && currentGame.hurryFinish) { showToast('⚡ 小助手帮你极速收尾！'); currentGame.hurryFinish(); } };
+  $('btnResultHome').onclick = () => { $('resultModal').classList.remove('open'); clearLoop(); gameActive = false; currentGame = null; gameScreen.classList.remove('active'); homeScreen.classList.add('active'); renderHome(); };
+  $('btnResultAgain').onclick = () => { $('resultModal').classList.remove('open'); if (currentGameId) launchGame(currentGameId, 0); };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('open'));
+  document.querySelectorAll('.modal-backdrop').forEach(bg => bg.onclick = (e) => { if (e.target === bg && bg.id !== 'resultModal') bg.classList.remove('open'); });
+
+  renderHome();
+})();
+</script>
+</body>
+</html>
